@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>理工科实验报告多模态智能评估与反馈系统</title>
+<!-- 可选：CDN 版 PapaParse，离线时自动使用内置解析器兜底 -->
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" onerror="window.__noPapa=1"></script>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --ink:#1e293b; --muted:#64748b;
+  --line:#dfe5ec; --brand:#0f766e; --brand-dark:#115e59; --brand-soft:#ecfdf5;
+  --ok:#15803d; --ok-bg:#f0fdf4; --warn:#b45309; --warn-bg:#fffbeb;
+  --bad:#dc2626; --bad-bg:#fef2f2; --accent:#6d28d9; --accent-soft:#f5f3ff;
+  --shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.04);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  font-size:14px;line-height:1.6}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+button{cursor:pointer}
+a{color:var(--brand)}
+
+/* 顶栏 */
+header{background:linear-gradient(100deg,#0f766e,#115e59);color:#fff;padding:14px 24px;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;box-shadow:var(--shadow)}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.5px}
+header .sub{font-size:12px;opacity:.85}
+header .spacer{flex:1}
+header select,header button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);
+  border-radius:6px;padding:6px 10px}
+header select option{color:#1e293b}
+header button:hover{background:rgba(255,255,255,.25)}
+.role-switch{display:flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:7px;overflow:hidden}
+.role-switch button{background:transparent;border:0;border-radius:0;padding:6px 14px}
+.role-switch button.active{background:#fff;color:var(--brand);font-weight:700}
+
+/* 标签导航 */
+nav.tabs{display:flex;gap:2px;background:#fff;border-bottom:1px solid var(--line);
+  padding:0 18px;overflow-x:auto;position:sticky;top:0;z-index:20}
+nav.tabs button{border:0;background:transparent;padding:12px 14px;color:var(--muted);white-space:nowrap;
+  border-bottom:3px solid transparent;font-weight:600}
+nav.tabs button.active{color:var(--brand);border-bottom-color:var(--brand)}
+nav.tabs button:hover{color:var(--ink)}
+
+main{max-width:1240px;margin:0 auto;padding:22px 20px 60px}
+section.view{display:none}
+section.view.active{display:block}
+
+/* 通用卡片 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;
+  margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;margin:0 0 4px;color:var(--ink)}
+.card h3{font-size:14px;margin:18px 0 8px;color:var(--brand-dark)}
+.card .desc{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+
+label{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 4px;font-weight:600}
+input[type=text],input[type=number],input[type=password],select,textarea{
+  width:100%;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:70px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+
+.btn{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:6px;
+  padding:8px 14px;font-weight:600}
+.btn:hover{background:var(--brand-dark)}
+.btn.ghost{background:#fff;color:var(--brand)}
+.btn.ghost:hover{background:var(--brand-soft)}
+.btn.warn{background:var(--warn);border-color:var(--warn)}
+.btn.bad{background:#fff;color:var(--bad);border-color:#fecaca}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11.5px;font-weight:700}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.tag.info{background:var(--accent-soft);color:var(--accent)}
+.tag.gray{background:#f1f5f9;color:var(--muted)}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f8fafc;font-weight:700;color:var(--muted)}
+tr:nth-child(even) td{background:#fcfdfe}
+
+.evidence{background:var(--accent-soft);border-left:3px solid var(--accent);padding:6px 10px;
+  border-radius:0 6px 6px 0;font-size:12.5px;color:#4c1d95;margin-top:6px}
+.reason{color:#334155;font-size:13px}
+.smallnote{font-size:12px;color:var(--muted)}
+.dropzone{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;background:#fafbfc;transition:.15s}
+.dropzone.drag{border-color:var(--brand);background:var(--accent-soft)}
+.dropzone b{display:block;margin:6px 0 4px;font-size:14px}
+.dropzone input[type=file]{margin:10px auto 0;display:block;max-width:100%}
+.dropzone .tag{margin-top:6px;display:inline-block;margin-left:4px}
+.hl-bad{background:var(--bad-bg);border:1px solid #fecaca;border-radius:6px;padding:8px 10px;margin:6px 0;color:#991b1b}
+.hl-ok{background:var(--ok-bg);border:1px solid #bbf7d0;border-radius:6px;padding:8px 10px;margin:6px 0;color:#166534}
+.hl-warn{background:var(--warn-bg);border:1px solid #fde68a;border-radius:6px;padding:8px 10px;margin:6px 0;color:#92400e}
+
+pre{background:#0f172a;color:#e2e8f0;border-radius:8px;padding:12px 14px;overflow:auto;font-size:12px;
+  line-height:1.5;max-height:340px}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12px;color:#b91c1c}
+
+.progress{height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin:8px 0}
+.progress>i{display:block;height:100%;background:var(--brand);width:0;transition:width .4s}
+
+.stage-card{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff;position:relative}
+.stage-card .num{position:absolute;top:10px;right:12px;font-size:22px;font-weight:800;color:#e2e8f0}
+.stage-card.done{border-color:#86efac;background:var(--ok-bg)}
+.stage-card.doing{border-color:#fcd34d;background:var(--warn-bg)}
+
+.metric{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:5px 0}
+.metric b{color:var(--brand-dark)}
+.bar{height:12px;background:#eef2f7;border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--brand)}
+
+.step{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.step .idx{background:var(--brand);color:#fff;width:24px;height:24px;border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+
+.hidden{display:none!important}
+.toast{position:fixed;right:18px;bottom:18px;background:#0f172a;color:#fff;padding:10px 16px;
+  border-radius:8px;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1}
+
+.timeline-row{display:grid;grid-template-columns:120px 1fr 100px;gap:12px;align-items:center;
+  padding:8px 0;border-bottom:1px solid var(--line)}
+
+@media print{
+  header,nav.tabs,.no-print{display:none!important}
+  main{padding:0;max-width:none}
+  section.view{display:block!important;page-break-after:always}
+  .card{box-shadow:none;border-color:#999}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>理工科实验报告多模态智能评估与反馈系统</h1>
+    <div class="sub">通用层 + 课程适配层 · 四维过程评价 · 可复核评分</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="role-switch">
+    <button id="role-student" onclick="switchRole('student')">学生端</button>
+    <button id="role-teacher" onclick="switchRole('teacher')">教师端</button>
+  </div>
+  <label id="studentLabel" style="color:#fff;margin:0">当前学生</label>
+  <select id="studentSelect" onchange="switchStudent()" style="min-width:130px"></select>
+  <label style="color:#fff;margin:0">当前课程</label>
+  <select id="courseSelect" onchange="switchCourse()" style="min-width:150px"></select>
+  <button id="newCourseBtn" onclick="openCourseModal()">+ 新建课程</button>
+  <button id="apiBtn" onclick="openApi()">模型接口配置</button>
+</header>
+
+<nav class="tabs" id="tabNav"></nav>
+
+<main>
+  <section class="view active" id="view-home"></section>
+  <section class="view" id="view-publish"></section>
+  <section class="view" id="view-assignment"></section>
+  <section class="view" id="view-demo"></section>
+  <section class="view" id="view-result"></section>
+  <section class="view" id="view-config"></section>
+  <section class="view" id="view-submit"></section>
+  <section class="view" id="view-engine"></section>
+  <section class="view" id="view-teacher"></section>
+  <section class="view" id="view-feedback"></section>
+  <section class="view" id="view-timeline"></section>
+  <section class="view" id="view-pdca"></section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================================
+   理工科实验报告多模态智能评估与反馈系统
+   纯前端单文件实现 · 数据存 localStorage · 无 API key 时全量模拟运行
+   ============================================================================ */
+
+/* ---------- 0. 通用工具 ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const esc = s => String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n,d=2) => (Math.round(n*10**d)/10**d).toFixed(d);
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),2200); }
+function save(){ try{ localStorage.setItem('lab-eval-state', JSON.stringify(DB)); }catch(e){ toast('本地存储写入失败'); } }
+function load(){ try{ return JSON.parse(localStorage.getItem('lab-eval-state')||'null'); }catch(e){ return null; } }
+
+/* ---------- 1. 内置课程适配层（适配层四要素：指标权重 / 基准库 / 提示词 / 图表清单） ---------- */
+const CONTROL_ANCHORS = [
+  {id:'d1',name:'实验目的理解',weight:10,anchors:{
+    '优':'完整复述实验目标，并能说明"为何要建立线性化模型""PD 参数与稳定性/快速性的关系"等内在动机。',
+    '良':'能准确复述实验目的，对目标与手段的关系有基本说明，但缺少深层动机。',
+    '中':'仅罗列实验指导书上的目的条目，未结合自身实验设计说明。',
+    '差':'目的缺失、照抄且与实际实验内容不符。'}},
+  {id:'d2',name:'模型与推导正确性',weight:25,anchors:{
+    '优':'动力学方程、非线性电磁力、泰勒线性化、传递函数与状态方程推导完整，系数 k(i)=571.1、k(z)=1.8375e6 计算正确，量纲与符号自洽。',
+    '良':'主要推导正确，个别系数或符号有小误，不影响结论。',
+    '中':'给出传递函数但缺少线性化过程，或直接引用结果未说明来源。',
+    '差':'模型错误、量纲混乱、结论与所用模型矛盾。'}},
+  {id:'d3',name:'数据分析深度',weight:20,anchors:{
+    '优':'能从原始数据算出超调量、峰值时间、调节时间、稳态误差，并与理论公式 ζ、ωn 对照，解释零点导致的超调与直流增益偏差。',
+    '良':'能计算主要指标并与理论比较，解释较浅。',
+    '中':'只描述曲线现象（"收敛较快""略有振荡"），缺少定量指标。',
+    '差':'数据与结论矛盾，或结论数值与原始数据表明显不符。'}},
+  {id:'d4',name:'参数整定合理性',weight:20,anchors:{
+    '优':'多组 Kp/Kd 对比完整，能用 ζ、ωn 定量解释变化规律，指出 Kp 过小发软、Kd 不足振荡、两者需匹配，并提出改进方向。',
+    '良':'完成参数对比并能用阻尼比解释，结论基本正确。',
+    '中':'列出参数与曲线，但只作定性描述，未用定量指标。',
+    '差':'未做参数对比，或调参结论与仿真结果相反。'}},
+  {id:'d5',name:'工程与创新性',weight:15,anchors:{
+    '优':'能指出线性化模型的局限（电流环、磁饱和、传感器噪声、吸死风险），提出滑模/非线性控制等具体改进思路。',
+    '良':'能指出 2 项以上局限并提出改进方向。',
+    '中':'仅泛泛提到"还有不足"。',
+    '差':'无工程思考。'}},
+  {id:'d6',name:'报告规范性',weight:10,anchors:{
+    '优':'结构完整、图表编号规范、公式编号一致，操作日志/关键截图/提示词记录齐全可追溯。',
+    '良':'结构完整，过程证据基本齐全。',
+    '中':'结构基本完整，图表或过程记录有缺失。',
+    '差':'结构混乱，缺关键过程证据，无法判断数据真实性。'}}
+];
+
+function defaultPrompt(c){
+  return `【角色】你是${c.name}实验报告评审专家，熟悉课程领域基准与评分锚点。
+【任务】只依据下列评分锚点表打分，不做无依据的推断。
+【评分锚点表】
+{{ANCHORS}}
+【维度权重】{{WEIGHTS}}
+【领域基准】{{BENCHMARK}}
+【一致性校验结果（由代码计算的真值比对得到，请作为扣分依据）】
+{{CONSISTENCY}}
+【学生报告文本】
+{{REPORT}}
+【过程留痕清单】{{EVIDENCE}}
+【输出要求】仅输出一个合法 JSON 对象，不要任何解释文字、不要 markdown 代码块：
+{
+  "scores":[{"dimension":"维度名","score":0-100,"reason":"扣分/给分理由","evidence":"报告中的证据位置，如第(三)节第2段/表1/图3"}],
+  "total":加权总分,"overall":"总体评语","suspicion":"AI代写或数据存疑判断及依据，无则写无"
+}`;
+}
+
+const DEFAULT_COURSES = [
+  {
+    id:'control', name:'自动控制原理',
+    dimensions: JSON.parse(JSON.stringify(CONTROL_ANCHORS)),
+    benchmark:{
+      inputType:'step',
+      metricType:'step',
+      formulas:[
+        {name:'超调量 σ%',expr:'exp(-ζπ/√(1-ζ²))×100%',note:'欠阻尼二阶系统；含零点时需注明额外超调'},
+        {name:'调节时间 ts',expr:'3/(ζωn)',note:'5% 误差带；2% 带用 4/(ζωn)'},
+        {name:'峰值时间 tp',expr:'π/(ωn√(1-ζ²))',note:''},
+        {name:'稳态误差 ess',expr:'阶跃 1/(1+Kp)；斜坡 1/Kv',note:'按输入类型配置'}
+      ],
+      tolerance:{overshoot:3,settling:10,steady:3},
+      refs:'通用二阶系统：σ%=exp(-ζπ/√(1-ζ²))×100%，tp=π/(ωn√(1-ζ²))，ts(5%)≈3/(ζωn)。ζ、ωn 由学生按各自实验给定。'
+    },
+    chartTypes:['阶跃响应曲线','Bode 图','根轨迹','Nyquist 图','Simulink 仿真截图','控制系统框图'],
+    prompt:defaultPrompt({name:'自动控制原理'})
+  },
+  {
+    id:'circuit', name:'电路分析实验',
+    dimensions:[
+      {id:'d1',name:'实验目的理解',weight:15,anchors:{'优':'明确验证定理的适用条件与实验意义。','良':'准确复述目的。','中':'照抄目的。','差':'目的缺失。'}},
+      {id:'d2',name:'电路模型与计算正确性',weight:30,anchors:{'优':'等效变换、节点/网孔方程、复阻抗计算全部正确，量纲自洽。','良':'主要计算正确，个别小误。','中':'给出结果但缺推导。','差':'计算错误且与测量不符。'}},
+      {id:'d3',name:'测量数据分析深度',weight:25,anchors:{'优':'计算幅频/相频、误差传递，讨论仪器内阻影响。','良':'完成主要误差计算。','中':'只罗列读数。','差':'数据与结论矛盾。'}},
+      {id:'d4',name:'仪器操作规范性',weight:15,anchors:{'优':'接线、量程、示波器触发设置规范并有过程记录。','良':'基本规范。','中':'记录不全。','差':'无法追溯。'}},
+      {id:'d5',name:'报告规范与工程思考',weight:15,anchors:{'优':'图表规范，讨论非理想因素与改进。','良':'结构完整。','中':'一般。','差':'混乱。'}}
+    ],
+    benchmark:{
+      inputType:'sine',
+      formulas:[
+        {name:'阻抗 Z',expr:'R + j(ωL - 1/ωC)',note:''},
+        {name:'谐振频率 f0',expr:'1/(2π√(LC))',note:''},
+        {name:'相对误差',expr:'|测量值-理论值|/理论值×100%',note:'容差 5%'}
+      ],
+      tolerance:{overshoot:5,settling:5,steady:5},
+      refs:'RLC 串联：R=100Ω, L=10mH, C=0.1μF → f0≈5033Hz'
+    },
+    chartTypes:['幅频特性曲线','相频特性曲线','示波器截图','电路原理图','波形截图'],
+    prompt:defaultPrompt({name:'电路分析实验'})
+  },
+  {
+    id:'signal', name:'信号与系统',
+    dimensions:[
+      {id:'d1',name:'实验目的理解',weight:12,anchors:{'优':'理解采样、卷积与频域分析的内在联系。','良':'准确复述。','中':'照抄。','差':'缺失。'}},
+      {id:'d2',name:'原理与推导正确性',weight:28,anchors:{'优':'傅里叶级数/变换推导完整，采样定理条件清楚。','良':'主要正确。','中':'缺推导。','差':'错误。'}},
+      {id:'d3',name:'频谱数据分析深度',weight:25,anchors:{'优':'定量比较谐波幅度、频率分辨率与混叠现象。','良':'完成主要分析。','中':'只描述图形。','差':'矛盾。'}},
+      {id:'d4',name:'仿真与参数合理性',weight:20,anchors:{'优':'采样率、窗函数选择有依据并做对比。','良':'基本合理。','中':'无依据。','差':'不合理。'}},
+      {id:'d5',name:'报告规范与创新',weight:15,anchors:{'优':'图表规范，有拓展实验。','良':'完整。','中':'一般。','差':'混乱。'}}
+    ],
+    benchmark:{
+      inputType:'sine',
+      formulas:[
+        {name:'奈奎斯特采样频率',expr:'fs ≥ 2fmax',note:''},
+        {name:'频率分辨率',expr:'Δf = fs/N',note:''},
+        {name:'谐波幅度',expr:'an = (2/T)∫x(t)cos(nωt)dt',note:''}
+      ],
+      tolerance:{overshoot:5,settling:5,steady:5},
+      refs:'方波 f=100Hz，采样率 fs=1000Hz，N=1024 → Δf≈0.977Hz'
+    },
+    chartTypes:['时域波形','幅度谱','相位谱','滤波器响应曲线','MATLAB 仿真截图'],
+    prompt:defaultPrompt({name:'信号与系统'})
+  }
+];
+
+/* ---------- 2. 演示样本：全部由代码合成的通用数据，与任何真实作业无关 ----------
+   本系统不内置任何真实学生作业。以下曲线、报告文本、过程证据均在运行时按
+   "典型二阶系统阶跃响应实验"临时合成，仅用于演示评估流程。
+   真实使用：在「学生提交端」提交自己的报告文本与原始数据 CSV。 */
+function makeStepSeries(kind){
+  const rows=[]; const yss=1.06, tp=0.03, M=0.118, tau=0.0025;
+  for(let t=0;t<=0.18001;t+=0.001){
+    let y;
+    if(kind==='sparse'){ // 内容空泛：有效采样稀疏，仅前段有上升沿
+      y = (t<0.045)? yss*(1-Math.exp(-t/tau)) : yss + (Math.random()-.5)*0.004;
+    } else {
+      y = yss*(1-Math.exp(-t/tau)) + M*(t/tp)*Math.exp(1-t/tp);
+    }
+    rows.push([fmt(t,3), fmt(y,5)]);
+  }
+  return rows;
+}
+function seriesToCSV(rows){
+  return 'time_s,response_y\n'+rows.map(r=>r.join(',')).join('\n');
+}
+
+/* 由合成真值生成通用报告正文：kind 只决定内容质量特征，不绑定任何具体实验或学生 */
+function buildReportText(kind, t){
+  const os=fmt(t.overshoot,2), tp=fmt(t.tp*1000,1), yss=fmt(t.yss,4), ts=fmt(t.ts5*1000,1);
+  if(kind==='sparse') return `一、实验目的
+本实验旨在通过对控制理论的综合应用，提升学生的工程实践能力与综合分析能力，培养创新思维，为后续专业课程打下坚实基础。
+
+二、实验原理
+自动控制原理是控制工程的重要基础。通过本次实验，学生能够深入理解系统的基本原理，掌握建模与仿真的方法，提高解决实际工程问题的能力。实验过程中需要认真观察实验现象，记录实验数据，分析实验结果。
+
+三、实验步骤
+按照实验指导书的要求完成实验。首先进行系统建模，然后进行仿真分析，最后对实验结果进行总结。在实验过程中要注意安全，遵守实验室规章制度。
+
+四、实验结果
+通过本次实验，取得了良好的实验效果。实验数据表明系统性能得到了有效改善，各项指标均达到了预期要求。实验结果充分验证了相关理论的正确性。
+
+五、实验总结
+总之，本次实验收获很大，不仅巩固了理论知识，还提高了动手能力和团队协作能力。在今后的学习中，将继续努力，争取取得更好的成绩。`;
+  if(kind==='conflict') return `一、实验目的
+掌握二阶系统阶跃响应的性能指标计算方法，理解 ζ、ωn 对动态品质的影响。
+
+二、原理与推导
+二阶系统闭环传递函数 G(s)=ωn²/(s²+2ζωn s+ωn²)。性能指标：σ%=exp(-ζπ/√(1-ζ²))×100%（式1），tp=π/(ωn√(1-ζ²))（式2），ts(5%)≈3/(ζωn)（式3）。取 ζ=0.85、ωn=12.5 rad/s 进行说明。
+
+三、数据处理与结果
+由表1 原始数据可得响应单调上升、无超调，超调量约为 2%，稳态值精确到 1.000，稳态误差为 0，调节时间约 0.10 s，对应图2 曲线。系统属于过阻尼，因此没有超调是合理的，曲线与理论完全一致。
+
+四、参数影响
+改变 ζ、ωn 后曲线变化不大，参数整定对结果影响有限。增大比例系数一定能加快响应且不会带来副作用。
+
+五、实验体会
+熟悉了二阶系统性能分析的基本方法。`;
+  return `一、实验目的
+掌握二阶系统阶跃响应的性能指标计算方法，理解阻尼比 ζ、自然频率 ωn 对超调与调节时间的影响规律。
+
+二、原理与推导
+二阶系统闭环传递函数 G(s)=ωn²/(s²+2ζωn s+ωn²)。单位阶跃响应性能指标：σ%=exp(-ζπ/√(1-ζ²))×100%（式1）；tp=π/(ωn√(1-ζ²))（式2）；ts(5%)≈3/(ζωn)（式3）。由实验给定的 ζ、ωn 计算理论值，再与表1 实测数据比对。
+
+三、数据处理与结果
+由原始数据表（表1）计算：稳态值 yss=${yss}（取末尾 15% 采样均值），峰值时间 tp=${tp} ms，超调量 σ%=${os}%，调节时间 ts(5%)=${ts} ms。图2 阶跃响应曲线的标注值与上述计算一致。尾部噪声通过均值处理抑制。
+
+四、参数影响
+改变 ζ 后超调量随 exp(-ζπ/√(1-ζ²)) 单调下降，tp 随 ωn 增大而减小，与式(1)(2)趋势一致。
+
+五、实验体会
+通过本次实验建立了从原始数据到性能指标的完整计算链条，理解了阻尼比对动态品质的决定作用。`;
+}
+
+function makeDemoSamples(){
+  const mk=(kind)=>{
+    const rawData=seriesToCSV(makeStepSeries(kind));
+    const truth=computeStepMetrics(parseCSV(rawData));
+    const process= kind==='sparse' ? {opLog:'',screenshots:[],prompts:''}
+      : {opLog:'09:05 打开仿真环境；09:12 建立二阶系统模型；09:20 运行阶跃响应；09:35 导出原始数据；10:00 完成参数对比',
+         screenshots:['图1_系统模型.png','图2_阶跃响应.png','图3_参数对比.png'],
+         prompts:'无（未使用大模型辅助）'};
+    const figure= kind==='conflict' ? {tp:0.05,overshoot:2,steady:1.0,trend:'单调上升无超调'}
+      : kind==='sparse' ? {tp:0.02,overshoot:5,steady:1.02,trend:'有波动'}
+      : {tp:truth.tp,overshoot:Math.round(truth.overshoot*100)/100,steady:truth.yss,trend:'快速衰减至稳态'};
+    const conclusion= kind==='conflict' ? '响应曲线单调上升，全过程没有超调，超调量约为 2%，稳态值精确到 1.000，稳态误差为 0，调节时间约 0.10s。'
+      : kind==='sparse' ? '实验数据表明系统性能得到了有效改善，各项指标均达到了预期要求。'
+      : `响应在约 ${fmt(truth.tp*1000,1)} ms 达峰值，超调约 ${fmt(truth.overshoot,2)}%，稳态值 ${fmt(truth.yss,4)}，无持续振荡。`;
+    return {courseId:'control',figureName:'图2_阶跃响应.png',
+      reportText:buildReportText(kind,truth), rawData, conclusion, figure, process,
+      quiz:{score:85,answers:{}}, submittedAt:'示例提交时间'};
+  };
+  const who=i=>DEMO_STUDENTS[i];
+  return [
+    {id:'demo-1',name:'演示报告①',note:'系统合成的演示数据，非真实作业',studentId:who(0).id,studentName:who(0).name,studentNo:who(0).no,...mk('full')},
+    {id:'demo-2',name:'演示报告②',note:'系统合成的演示数据，非真实作业',studentId:who(1).id,studentName:who(1).name,studentNo:who(1).no,...mk('conflict')},
+    {id:'demo-3',name:'演示报告③',note:'系统合成的演示数据，非真实作业',studentId:who(2).id,studentName:who(2).name,studentNo:who(2).no,...mk('sparse')}
+  ];
+}
+
+/* ---------- 3. 全局状态 ---------- */
+const DEMO_STUDENTS=[
+  {id:'stu-a',name:'演示学生 A',no:'S001'},
+  {id:'stu-b',name:'演示学生 B',no:'S002'},
+  {id:'stu-c',name:'演示学生 C',no:'S003'}
+];
+const isoAfterDays = d => new Date(Date.now()+d*86400000).toISOString();
+let DB = load() || null;
+if(!DB || !DB.courses || !DB.courses.length){
+  DB = {
+    courses: JSON.parse(JSON.stringify(DEFAULT_COURSES)),
+    currentCourse:'control',
+    role:'student',
+    api:{url:'',key:'',model:'',useMock:true},
+    submissions:[],
+    pdcaRounds:[],
+    students:JSON.parse(JSON.stringify(DEMO_STUDENTS)),
+    currentStudentId:'stu-a',
+    initialized:false
+  };
+  save();
+}
+/* 兼容旧数据：补齐学生名册、当前学生、课程截止时间 */
+DB.students=DB.students&&DB.students.length?DB.students:JSON.parse(JSON.stringify(DEMO_STUDENTS));
+DB.currentStudentId=DB.currentStudentId||DB.students[0].id;
+/* 作业发布：教师发布后学生才收到作业并可提交 */
+function defaultAssignment(){ return {published:false,title:'',require:'',publishedAt:''}; }
+function normalizeCourses(){
+  (DB.courses||[]).forEach(c=>{
+    if(!c.deadline) c.deadline=isoAfterDays(7);
+    if(!c.assignment) c.assignment=defaultAssignment();
+  });
+}
+normalizeCourses();
+DB.submissions.forEach(s=>{ if(!s.studentId){ s.studentId=DB.students[0].id; } });
+
+function course(){ return DB.courses.find(c=>c.id===DB.currentCourse) || DB.courses[0]; }
+function findSub(id){ return DB.submissions.find(s=>s.id===id); }
+function currentStudent(){ return DB.students.find(s=>s.id===DB.currentStudentId)||DB.students[0]; }
+/* 每生每课只有一份作业：当前登录学生在当前课程的那一份 */
+function mySubmission(){ return DB.submissions.find(s=>s.studentId===DB.currentStudentId&&s.courseId===DB.currentCourse)||null; }
+function submissionsOf(studentId,courseId){ return DB.submissions.filter(s=>s.studentId===studentId&&s.courseId===courseId); }
+/* 提交顺序：每次新增分配递增序号，列表一律按提交先后升序显示 */
+function addSubmission(s){
+  s.submitSeq = Math.max(0,...DB.submissions.map(x=>x.submitSeq||0)) + 1;
+  DB.submissions.unshift(s);
+  return s;
+}
+function bySubmitOrder(arr){ return [...arr].sort((a,b)=>(a.submitSeq||0)-(b.submitSeq||0)); }
+/* 演示数据写入：同一学生同一课程只保留一份，并沿用该学生的提交序号 */
+function upsertDemoSubmission(s){
+  const old=submissionsOf(s.studentId,s.courseId)[0];
+  if(old){ s.submitSeq=old.submitSeq; s.id=old.id; DB.submissions=DB.submissions.filter(x=>x.id!==old.id); }
+  DB.submissions.unshift(s); return s;
+}
+
+/* ---------- 截止日期：学生提交/修改/复核在截止后锁定，教师终审不受限 ---------- */
+function deadlineOf(c){ return c.deadline?new Date(c.deadline):null; }
+function isClosed(c){ const d=deadlineOf(c||course()); return !!d&&Date.now()>d.getTime(); }
+/* 作业是否已由教师发布（学生只有收到作业后才能提交） */
+function assignmentPublished(c){ return !!(c||course()).assignment?.published; }
+function toLocalInput(iso){
+  if(!iso) return '';
+  const d=new Date(iso); if(isNaN(d)) return '';
+  const p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function deadlineState(c){
+  c=c||course(); const d=deadlineOf(c);
+  if(!d||isNaN(d)) return {text:'未设置截止',level:'gray',closed:false};
+  const ms=d.getTime()-Date.now();
+  if(ms<=0) return {text:'已截止 '+d.toLocaleString('zh-CN'),level:'bad',closed:true};
+  const day=Math.floor(ms/86400000), hour=Math.floor(ms%86400000/3600000), min=Math.floor(ms%3600000/60000);
+  const left=day>0?`剩余 ${day} 天 ${hour} 小时`:hour>0?`剩余 ${hour} 小时 ${min} 分`:`剩余 ${min} 分`;
+  return {text:d.toLocaleString('zh-CN')+'（'+left+'）',level:day<1?'warn':'ok',closed:false};
+}
+
+/* 角色与视图：两种角色看到完全不同的导航与界面 */
+const ROLE_VIEWS={
+  student:[
+    {view:'home',label:'首页'},
+    {view:'assignment',label:'收到的作业'},
+    {view:'submit',label:'提交报告'},
+    {view:'timeline',label:'我的进度'},
+    {view:'feedback',label:'我的反馈'},
+    {view:'result',label:'我的成绩'}
+  ],
+  teacher:[
+    {view:'home',label:'首页'},
+    {view:'publish',label:'发布作业'},
+    {view:'teacher',label:'待复核'},
+    {view:'engine',label:'评估引擎'},
+    {view:'result',label:'成绩总览'},
+    {view:'config',label:'课程适配'},
+    {view:'pdca',label:'PDCA 统计'},
+    {view:'demo',label:'演示与迁移'}
+  ]
+};
+let currentView='home';
+function switchRole(role){
+  if(DB.role===role) return;
+  DB.role=role; save();
+  switchView('home');
+  toast(role==='teacher'?'已切换到教师端':'已切换到学生端');
+}
+function switchView(v){
+  const allowed=(ROLE_VIEWS[DB.role]||ROLE_VIEWS.student).some(x=>x.view===v);
+  if(!allowed) v='home';
+  currentView=v;
+  $$('nav.tabs button').forEach(b=>b.classList.toggle('active', b.dataset.view===v));
+  $$('section.view').forEach(s=>s.classList.toggle('active', s.id==='view-'+v));
+  renderAll();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function renderNav(){
+  const views=ROLE_VIEWS[DB.role]||ROLE_VIEWS.student;
+  $('#tabNav').innerHTML=views.map(x=>`<button data-view="${x.view}" class="${x.view===currentView?'active':''}">${x.label}</button>`).join('');
+  $$('#tabNav button').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+  $('#role-student').classList.toggle('active',DB.role==='student');
+  $('#role-teacher').classList.toggle('active',DB.role==='teacher');
+  const isT=DB.role==='teacher';
+  $('#apiBtn').style.display=isT?'':'none';
+  $('#newCourseBtn').style.display=isT?'':'none';
+  $('#studentSelect').style.display=isT?'none':'';
+  $('#studentLabel').style.display=isT?'none':'';
+  $('#studentSelect').innerHTML=DB.students.map(s=>`<option value="${s.id}" ${s.id===DB.currentStudentId?'selected':''}>${esc(s.name)}</option>`).join('');
+}
+function switchStudent(){
+  DB.currentStudentId=$('#studentSelect').value; save();
+  const mine=mySubmission(); selectedSubId=mine?.id||null;
+  renderAll(); toast('已切换为 '+currentStudent().name+'，仅显示本人作业');
+}
+
+/* 课程切换 */
+function switchCourse(){
+  DB.currentCourse=$('#courseSelect').value; save(); renderAll();
+  toast('已切换到：'+course().name+'（指标、基准库、提示词同步切换）');
+}
+function renderCourseSelect(){
+  $('#courseSelect').innerHTML=DB.courses.map(c=>`<option value="${c.id}" ${c.id===DB.currentCourse?'selected':''}>${esc(c.name)}</option>`).join('');
+}
+
+/* ============================================================================
+   4. 核心算法（论文可直接引用）：CSV 解析 → 真值计算 → 一致性校验 → 评分
+   ============================================================================ */
+
+/* 4.1 CSV 解析：优先用 CDN 的 PapaParse，离线时自动使用内置解析器 */
+function parseCSV(text){
+  if(window.Papa && !window.__noPapa){
+    const r = Papa.parse(String(text||'').trim(), {skipEmptyLines:true});
+    return r.data;
+  }
+  const lines = String(text||'').trim().split(/\r?\n/)
+    .filter(l=>l.trim() && !l.trim().startsWith('#'));
+  return lines.map(l=>{
+    const sep = l.includes('\t') ? '\t' : (l.includes(';') ? ';' : ',');
+    return l.split(sep).map(x=>x.trim().replace(/^"|"$/g,''));
+  });
+}
+
+/* 4.2 真值计算：由代码从原始数据表计算阶跃响应性能指标，绝不交给大模型目测 */
+function computeStepMetrics(rows){
+  const data = rows.slice(1).map(r=>({t:parseFloat(r[0]), y:parseFloat(r[1])}))
+    .filter(d=>isFinite(d.t)&&isFinite(d.y)).sort((a,b)=>a.t-b.t);
+  if(data.length < 10) return {error:'有效数据点不足（至少需要 10 个 t,y 数据点）'};
+  const n=data.length;
+  // 稳态值：取末尾 15% 数据的平均值，规避尾部噪声
+  const tail=data.slice(Math.floor(n*0.85));
+  const yss=tail.reduce((s,d)=>s+d.y,0)/tail.length;
+  // 峰值与峰值时间
+  let peak=data[0];
+  data.forEach(d=>{ if(d.y>peak.y) peak=d; });
+  const overshoot = yss>0 ? (peak.y-yss)/yss*100 : 0;
+  const tp=peak.t;
+  // 调节时间 ts(5%)：从后向前找最后一个超出 ±5% 误差带的时刻，取其后的采样点
+  const band=Math.abs(yss)*0.05;
+  let ts5=0;
+  for(let i=n-1;i>=0;i--){
+    if(Math.abs(data[i].y-yss)>band){ ts5 = (i+1<n)?data[i+1].t:data[i].t; break; }
+  }
+  // 单位阶跃下的稳态误差（按输入类型配置，这里按 step）
+  const ess=Math.abs(1-yss)*100;
+  return {
+    yss, peak:peak.y, tp, overshoot, ts5, ess, count:n,
+    detail:[
+      `稳态值 yss = 末尾 15% 共 ${tail.length} 点均值 = ${fmt(yss,4)}`,
+      `峰值 ymax = ${fmt(peak.y,4)}，峰值时间 tp = ${fmt(tp,4)} s`,
+      `超调量 σ% = (ymax − yss) / yss × 100% = ${fmt(overshoot,2)}%`,
+      `调节时间 ts(5%) = 进入并保持在 yss±5% 带内的最早时刻 = ${fmt(ts5,4)} s`,
+      `稳态误差 ess = |1 − yss| × 100% = ${fmt(ess,2)}%（单位阶跃输入）`
+    ].join('\n')
+  };
+}
+
+/* 4.2b 真值函数注册表（适配层）：换课程/实验类型时，注册对应的真值计算函数即可。
+   函数签名固定为 (rows) => {…指标, detail}。默认阶跃响应；课程基准库用 metricType 指定。 */
+const TRUTH_FUNCS = {
+  step: computeStepMetrics   // 二阶系统阶跃响应：超调/tp/ts/稳态误差
+  // 迁移示例：circuit: computeFrequencyMetrics（谐振频率/带宽），signal: computeSpectrumMetrics（频率分辨率/谐波幅度）
+};
+function computeTruth(rows, c){
+  const type=(c && c.benchmark && c.benchmark.metricType) || 'step';
+  const fn=TRUTH_FUNCS[type] || computeStepMetrics;
+  return fn(rows);
+}
+
+/* 4.3 从结论文字中抽取数值主张 */
+function extractNum(text, regexList){
+  for(const re of regexList){ const m=String(text||'').match(re); if(m) return parseFloat(m[1]); }
+  return null;
+}
+
+/* 4.4 一致性校验：模型只做"一致性检查员"，不打分、不从图上目测数值 */
+function checkConsistency(truth, sub, c){
+  const items=[];
+  if(!truth || truth.error){ return {items:[{name:'原始数据表',truth:'解析失败',claim:'—',status:'不一致',note:truth?.error||'无数据'}],ok:false}; }
+  const tol=c.benchmark.tolerance||{overshoot:3,settling:10,steady:3};
+  const add=(key,name,truthVal,claimVal,diff,tolTxt,status,note)=>
+    items.push({key,name,truth:truthVal,claim:claimVal,diff,tol:tolTxt,status,note});
+  const fig=sub.figure||{};
+  // ① 图 vs 数据表
+  if(fig.overshoot!=null){
+    const d=Math.abs(fig.overshoot-truth.overshoot);
+    add('fig_os','图标注超调量 ↔ 数据表真值',fmt(truth.overshoot,2)+'%',fmt(fig.overshoot,2)+'%',
+      fmt(d,2)+'个百分点','±'+(tol.overshoot||3)+'个百分点',
+      d<=(tol.overshoot||3)?'一致':'不一致','比对学生自己在图上标注的数值，模型不目测曲线。');
+  }
+  if(fig.tp!=null){
+    const d=Math.abs(fig.tp-truth.tp)*1000;
+    add('fig_tp','图标注峰值时间 ↔ 数据表真值',fmt(truth.tp*1000,1)+' ms',fmt(fig.tp*1000,1)+' ms',
+      fmt(d,1)+' ms','±15 ms', d<=15?'一致':'不一致','峰值位置由原始数据的最大值点确定。');
+  }
+  if(fig.steady!=null){
+    const d=Math.abs(fig.steady-truth.yss)/Math.max(1,truth.yss)*100;
+    add('fig_ss','图标注稳态值 ↔ 数据表真值',fmt(truth.yss,4),fmt(fig.steady,4),
+      fmt(d,2)+'%','±'+(tol.steady||3)+'%', d<=(tol.steady||3)?'一致':'不一致','稳态值由数据尾部均值确定。');
+  }
+  // ② 结论文字 vs 真值
+  const claimOs=extractNum(sub.conclusion,[/超调(?:量)?[^0-9%]{0,10}([\d.]+)\s*%/,/超调约\s*([\d.]+)/]);
+  if(claimOs!=null){
+    const d=Math.abs(claimOs-truth.overshoot);
+    add('txt_os','结论"超调量" ↔ 数据表真值',fmt(truth.overshoot,2)+'%',fmt(claimOs,2)+'%',
+      fmt(d,2)+'个百分点','±'+(tol.overshoot||3)+'个百分点',
+      d<=(tol.overshoot||3)?'一致':'不一致','从结论文字中正则抽取数值后与真值比对。');
+  }
+  const claimSs=extractNum(sub.conclusion,[/稳态值?(?:为|约|到|稳定在|精确到)?\s*([\d.]+)/,/稳定在\s*([\d.]+)/]);
+  if(claimSs!=null){
+    const d=Math.abs(claimSs-truth.yss)/Math.max(1,truth.yss)*100;
+    add('txt_ss','结论"稳态值" ↔ 数据表真值',fmt(truth.yss,4),fmt(claimSs,4),
+      fmt(d,2)+'%','±'+(tol.steady||3)+'%', d<=(tol.steady||3)?'一致':'不一致','同上。');
+  }
+  const claimTs=extractNum(sub.conclusion,[/调节时间(?:约|为)?\s*([\d.]+)\s*(s|秒)/]);
+  if(claimTs!=null){
+    const d=Math.abs(claimTs*1000-truth.ts5*1000);
+    add('txt_ts','结论"调节时间" ↔ 数据表真值',fmt(truth.ts5*1000,1)+' ms',fmt(claimTs*1000,1)+' ms',
+      fmt(d,1)+' ms','±'+(tol.settling||10)+' ms', d<=(tol.settling||10)?'一致':'不一致','按 5% 误差带计算。');
+  }
+  // ③ 文字定性主张 vs 真值
+  if(/无超调|没有超调|不产生超调/.test(sub.conclusion||'') && truth.overshoot>(tol.overshoot||3)){
+    add('txt_trend','结论"无超调" ↔ 数据表真值',fmt(truth.overshoot,2)+'% 超调','声称无超调','定性矛盾','—','不一致',
+      '文字声称无超调，但原始数据算出的超调量超过容差。');
+  }
+  if(!items.length) items.push({name:'一致性检查',truth:'数据不足',claim:'—',diff:'—',tol:'—',status:'不一致',note:'缺少可比对的学生主张。'});
+  // ④ 过程留痕完整性（供教师终审判断真实性，不参与 AI 打分）
+  const p=sub.process||{};
+  const evCount=(p.opLog?1:0)+((p.screenshots||[]).length?1:0)+(p.prompts?1:0);
+  return {items, ok:items.every(i=>i.status==='一致'), evCount, evDetail:{
+    opLog:p.opLog?'已提交':'缺失', screenshots:(p.screenshots||[]).length?`已提交 ${p.screenshots.length} 张`:'缺失',
+    prompts:p.prompts?'已提交':'缺失'}};
+}
+
+/* 4.4b 自动诊断：纯内容驱动，不看任何预设标签。
+   输入任意一份普通报告，系统自己算出"数据一致性 + 真实性风险 + 综合判定"，并逐条列出判断依据。 */
+function autoDetect(sub, truth, consistency){
+  const txt=sub.reportText||'';
+  const signals=[];           // 判断依据，每条 {bad, label}
+  let risk=0;                 // 风险分 0—100，越高越可疑
+  const add=(bad,label,pts)=>{ signals.push({bad,label}); risk+=pts; };
+
+  // ① 公式与推导密度
+  const formulaHits=(txt.match(/[=＝ωζΔ∫√²³]/g)||[]).length;
+  if(formulaHits<4){ add(true,`正文仅 ${formulaHits} 处公式/数学符号，缺少必要的模型推导`,20); }
+  else add(false,`正文含 ${formulaHits} 处公式/数学符号，有实质推导`,0);
+
+  // ② 具体数值密度
+  const numCount=(txt.match(/\d+\.\d+/g)||[]).length;
+  if(numCount<5){ add(true,`正文仅 ${numCount} 个具体数值，几乎无定量分析`,18); }
+  else add(false,`正文含 ${numCount} 个具体数值，具备定量信息`,0);
+
+  // ③ 空泛套话检测
+  const cliches=['打下坚实基础','培养创新','提高实践','收获很大','良好的实验效果','有效改善','达到预期','综合素质','奠定基础','认真观察','遵守实验室'];
+  const hit=cliches.filter(x=>txt.includes(x));
+  if(hit.length>=2){ add(true,`出现 ${hit.length} 处模板化套话：${hit.slice(0,4).join('、')}`,Math.min(24,hit.length*6)); }
+  else add(false,'未发现明显模板化套话',0);
+
+  // ④ 过程留痕完整性
+  const p=sub.process||{}; const miss=[];
+  if(!p.opLog) miss.push('操作日志');
+  if(!(p.screenshots||[]).length) miss.push('关键截图');
+  if(!p.prompts) miss.push('提示词记录');
+  if(miss.length){ add(true,`过程留痕缺失：${miss.join('、')}`,miss.length*10); }
+  else add(false,'操作日志、截图、提示词记录齐全，过程可追溯',0);
+
+  // ⑤ 数据一致性（来自代码真值比对，不是来自标签）
+  const badItems=(consistency.items||[]).filter(i=>i.status==='不一致');
+  if(badItems.length){ add(true,`原始数据 / 图表 / 结论之间有 ${badItems.length} 项矛盾：${badItems.slice(0,3).map(i=>i.name).join('、')}`,Math.min(40,badItems.length*8)); }
+  else add(false,'原始数据、图表、结论三者一致',0);
+
+  // ⑥ 图表与公式编号引用
+  const hasRef=/图\s*\d|表\s*\d|式\s*\(|式\s*\d/.test(txt);
+  if(!hasRef){ add(true,'正文未引用任何图、表、公式编号',8); }
+  else add(false,'正文含图表/公式编号引用',0);
+
+  risk=Math.min(100,Math.round(risk));
+  const level=risk>=55?'重点复核':risk>=25?'需关注':'正常';
+  const verdict=level==='正常'?'未发现明显异常，可进入评分'
+    :level==='需关注'?'存在可疑迹象，建议教师终审时核对原始数据与过程证据'
+    :'多项风险信号叠加，建议转人工重点复核数据真实性与是否存在代写';
+  const needReview=level!=='正常' || badItems.length>0;
+  return {risk,level,verdict,needReview,signals,badCount:badItems.length};
+}
+
+/* 4.5 结构化提示词组装（角色 + 锚点表 + 权重 + 一致性结果 + 强制 JSON） */
+function buildPrompt(c, sub, truth, consistency){
+  const anchors=c.dimensions.map(d=>`【${d.name}】\n`+Object.entries(d.anchors)
+    .map(([k,v])=>`  ${k}：${v}`).join('\n')).join('\n\n');
+  const weights=c.dimensions.map(d=>`${d.name}: ${d.weight}%`).join('；');
+  const bench=(c.benchmark.formulas||[]).map(f=>`${f.name} = ${f.expr}（${f.note||'—'}）`).join('\n')
+    +`\n容差：${JSON.stringify(c.benchmark.tolerance)}\n参考：${c.benchmark.refs||'—'}`;
+  const cons=(consistency.items||[]).map(i=>`- ${i.name}：真值 ${i.truth}，学生主张 ${i.claim||'未明确'}，判定【${i.status}】`).join('\n');
+  const ev=consistency.evDetail||{};
+  return (c.prompt||defaultPrompt(c))
+    .replace('{{ANCHORS}}',anchors).replace('{{WEIGHTS}}',weights)
+    .replace('{{BENCHMARK}}',bench).replace('{{CONSISTENCY}}',cons||'无')
+    .replace('{{REPORT}}',sub.reportText||'').replace('{{EVIDENCE}}',JSON.stringify(ev));
+}
+
+/* 4.6 内置模拟评分器：无 API key 时完整演示；按锚点表逐维给理由与证据位置 */
+function mockScore(c, sub, truth, consistency){
+  const txt=sub.reportText||'';
+  const hasFormula=/[=＝]|ω|ζ|Δ|s²|tf\(|feedback|R\(|F\(/.test(txt);
+  const numCount=(txt.match(/\d+\.\d+/g)||[]).length;
+  const hasCompare=/Kp|Kd|阻尼|参数|ζ/.test(txt);
+  const hasInsight=/局限|噪声|饱和|改进|滑模|积分环节|0\.96|电流环/.test(txt);
+  const bad=(consistency.items||[]).filter(i=>i.status==='不一致').length;
+  const evCount=consistency.evCount||0;
+  const det=sub.diagnosis||autoDetect(sub,truth,consistency);
+  const q=(hasFormula?0.25:0)+Math.min(numCount,12)/12*0.3+(hasCompare?0.15:0)
+          +(hasInsight?0.1:0)+evCount/3*0.2;
+  const evidenceByDim={d1:'第一节 实验目的',d2:'第二节 建模与式(1)—(7)',d3:'第三节 仿真结果与分析 / 图3',
+    d4:'第四节 参数影响规律 / 表1',d5:'第四节末及第五节 实验体会',d6:'全文图表编号与过程证据清单'};
+  const scores=c.dimensions.map((d,i)=>{
+    let base;
+    const n=d.name;
+    if(/推导|模型|原理/.test(n)) base=hasFormula?92:42;
+    else if(/数据|分析/.test(n)) base=bad>0?56:(numCount>8?90:48);
+    else if(/参数|整定|仿真|操作/.test(n)) base=hasCompare?88:50;
+    else if(/创新|工程/.test(n)) base=hasInsight?90:58;
+    else if(/规范/.test(n)) base=evCount>=3?92:(evCount===0?52:72);
+    else if(/目的/.test(n)) base=(txt.length>200)?88:55;
+    else base=Math.round(70+q*25);
+    let score=Math.max(15,Math.min(98,Math.round(base+(q-0.6)*12)));
+    const level=score>=85?'优':score>=70?'良':score>=55?'中':'差';
+    let reason=`依据锚点【${level}】：${d.anchors[level]||'—'}`;
+    if(bad>0 && /数据|分析/.test(n)) reason+=` 另：一致性校验发现 ${bad} 项矛盾，按锚点"差/中"扣分。`;
+    if(evCount===0 && /规范/.test(n)) reason+=' 操作日志、关键截图、提示词记录均缺失，无法判断数据真实性。';
+    if(!hasFormula && /推导|模型|原理/.test(n)) reason+=' 未见公式推导与关键系数计算，按锚点"差"处理。';
+    return {dimension:d.name,score,reason,evidence:evidenceByDim[d.id]||`第${i+1}节`,level};
+  });
+  const total=Math.round(scores.reduce((s,x,i)=>s+x.score*(c.dimensions[i].weight||0),0)/100*10)/10;
+  const suspicion=(det.level!=='正常')
+    ? `系统自动诊断【${det.level}】风险分 ${det.risk}：${det.signals.filter(s=>s.bad).map(s=>s.label).join('；')}` : '无';
+  return {scores,total,overall:`依据评分锚点表与权重得到加权总分 ${total} 分。${bad?`一致性校验发现 ${bad} 项不一致，已转教师复核。`:'图、数据、结论三者一致。'}`,suspicion};
+}
+
+/* 4.7 真实模型调用（OpenAI 兼容格式，密钥仅存本地） */
+async function callLLM(prompt){
+  if(DB.api.useMock || !DB.api.url || !DB.api.key) return null;
+  const res=await fetch(DB.api.url,{method:'POST',headers:{
+    'Content-Type':'application/json','Authorization':'Bearer '+DB.api.key
+  },body:JSON.stringify({
+    model:DB.api.model||'gpt-4o-mini',temperature:0.2,
+    messages:[{role:'user',content:prompt}]
+  })});
+  if(!res.ok) throw new Error('接口返回 '+res.status+' '+res.statusText);
+  const j=await res.json();
+  let content=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+  content=content.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
+  return JSON.parse(content);
+}
+
+/* 4.8 完整评估流水线 */
+async function runEvaluation(id){
+  const sub=findSub(id); if(!sub) return;
+  const c=DB.courses.find(x=>x.id===sub.courseId)||course();
+  const truth=computeTruth(parseCSV(sub.rawData), c);
+  sub.truth=truth;
+  const consistency=checkConsistency(truth,sub,c);
+  sub.consistency=consistency;
+  sub.diagnosis=autoDetect(sub,truth,consistency);   // 系统自己判，不看预设标签
+  const prompt=buildPrompt(c,sub,truth,consistency);
+  sub.prompt=prompt;
+  let result=null, err='';
+  if(!DB.api.useMock && DB.api.url && DB.api.key){
+    try{ result=await callLLM(prompt); }catch(e){ err=e.message||String(e); }
+  }
+  if(!result || !Array.isArray(result.scores)){
+    result=mockScore(c,sub,truth,consistency);
+    sub.scoreSource = err ? ('模拟数据（真实调用失败：'+err+'）') : '内置模拟数据';
+  } else {
+    sub.scoreSource='真实模型 '+DB.api.model;
+  }
+  sub.aiResult=result; sub.aiScores=result.scores; sub.aiTotal=result.total;
+  sub.stage='初稿'; sub.status='待学生复核';
+  sub.history.push({at:new Date().toLocaleString('zh-CN'),action:'AI 评分完成',total:result.total,source:sub.scoreSource});
+  sub.flags=[];
+  consistency.items.forEach(i=>{ if(i.status==='不一致') sub.flags.push('一致性：'+i.name); });
+  if(result.suspicion && result.suspicion!=='无') sub.flags.push(result.suspicion);
+  save(); renderAll();
+  toast(truth.error?('真值计算失败：'+truth.error):'评估完成：真值→一致性→评分已生成');
+}
+
+/* ---------- 5. 演示样本与迁移 ---------- */
+function loadDemoSample(id){
+  const s=makeDemoSamples().find(x=>x.id===id); if(!s) return;
+  const copy=JSON.parse(JSON.stringify(s));
+  copy.id=uid(); copy.createdAt=new Date().toLocaleString('zh-CN');
+  copy.sampleName=s.name; copy.sampleNote=s.note;
+  copy.courseId='control'; copy.stage='操作'; copy.status='待评估';
+  copy.version=1; copy.history=[{at:copy.createdAt,action:'载入内置演示样本：'+s.name,total:null}];
+  copy.quiz={score:85,answers:{}};
+  upsertDemoSubmission(copy); save(); renderAll();
+  toast('已载入：'+s.name+'（'+s.studentName+'）');
+  switchView(DB.role==='teacher'?'engine':'submit');
+}
+function loadAllSamples(){
+  makeDemoSamples().forEach(s=>{
+    const copy=JSON.parse(JSON.stringify(s)); copy.id=uid();
+    copy.createdAt=new Date().toLocaleString('zh-CN'); copy.courseId='control';
+    copy.sampleName=s.name; copy.sampleNote=s.note;
+    copy.stage='操作'; copy.status='待评估'; copy.version=1;
+    copy.history=[{at:copy.createdAt,action:'载入内置演示样本',total:null}];
+    copy.quiz={score:85,answers:{}};
+    upsertDemoSubmission(copy);
+  });
+  save(); renderAll(); toast('已载入 3 位学生各 1 份合成演示报告'); switchView('engine');
+}
+
+function renderDemo(){
+  const samples=makeDemoSamples();
+  $('#view-demo').innerHTML=`
+  <div class="card" style="border:2px solid var(--brand);background:var(--brand-soft)">
+    <h2 style="font-size:19px">一键跑通全流程并看结果</h2>
+    <button class="btn" style="font-size:15px;padding:11px 22px" onclick="oneClickDemo()">开始</button>
+  </div>
+  <div class="card">
+    <h2>用自己的报告评估</h2>
+    <p>在「学生提交端」粘贴任意实验报告 + 原始数据 CSV，即可自动评估；真值由代码从你提供的数据算出，与演示样本无关。</p>
+    <p><button class="btn ghost sm" onclick="switchView('submit')">去提交我的报告</button></p>
+  </div>
+  <div class="card">
+    <h2>演示样本（系统合成，非真实作业）</h2>
+    <div class="grid3">
+      ${samples.map(s=>`<div class="stage-card">
+        <h3>${esc(s.name)}</h3>
+        <button class="btn sm" onclick="loadDemoSample('${s.id}')">载入</button>
+      </div>`).join('')}
+    </div>
+    <p style="margin-top:14px"><button class="btn ghost" onclick="loadAllSamples()">载入全部 3 份</button>
+    <button class="btn ghost" onclick="resetAll()">清空数据</button></p>
+  </div>
+  <div class="card">
+    <h2>迁移四步法</h2>
+    <div class="step"><div class="idx">1</div><div><b>定指标权重</b></div></div>
+    <div class="step"><div class="idx">2</div><div><b>配领域基准库</b></div></div>
+    <div class="step"><div class="idx">3</div><div><b>调提示词模板</b></div></div>
+    <div class="step"><div class="idx">4</div><div><b>小样本校准</b></div></div>
+    <div style="margin-top:14px" class="grid3">
+      ${DB.courses.map(c=>`<div class="stage-card"><h3>${esc(c.name)}</h3>
+        <p class="smallnote">${c.dimensions.length} 个维度 · ${c.chartTypes.length} 类图表 · ${c.benchmark.formulas.length} 条公式</p>
+        <button class="btn sm ghost" onclick="DB.currentCourse='${c.id}';save();renderAll();toast('已切换到${esc(c.name)}')">切换至此课程</button></div>`).join('')}
+    </div>
+    <p style="margin-top:12px"><button class="btn ghost sm" onclick="createCourse()">+ 新建课程（如 材料实验）</button></p>
+  </div>`;
+}
+
+/* 一键跑通：清空 → 合成 3 份演示报告 → 逐份评估 → 直接跳到结果总览 */
+async function oneClickDemo(){
+  if(DB.submissions.length && !confirm('将清空当前本地数据并重新生成 3 份演示报告的评估结果，继续？')) return;
+  DB.submissions=[]; selectedSubId=null;
+  makeDemoSamples().forEach(s=>{
+    const copy=JSON.parse(JSON.stringify(s)); copy.id=uid();
+    copy.createdAt=new Date().toLocaleString('zh-CN'); copy.courseId='control';
+    copy.sampleName=s.name; copy.sampleNote=s.note;
+    copy.stage='操作'; copy.status='待评估'; copy.version=1;
+    copy.history=[{at:copy.createdAt,action:'一键演示：载入合成演示报告',total:null}];
+    copy.quiz={score:85,answers:{}};
+    upsertDemoSubmission(copy);
+  });
+  DB.currentCourse='control';
+  const ac=course();
+  if(!ac.assignment) ac.assignment=defaultAssignment();
+  if(!ac.assignment.published){ ac.assignment={published:true,title:'实验一 阶跃响应建模与仿真（演示）',require:'提交报告 + 原始数据 + 过程记录',publishedAt:new Date().toLocaleString('zh-CN')}; }
+  save();
+  for(const s of DB.submissions){ await runEvaluation(s.id); }
+  switchView('result');
+  toast('全流程已完成，结果已汇总');
+}
+
+function renderResult(){
+  const isTeacher=DB.role==='teacher';
+  const subs=bySubmitOrder(DB.submissions.filter(s=>s.aiScores&&(isTeacher||s.studentId===DB.currentStudentId)));
+  let html=`<div class="card">
+    <h2>${isTeacher?'成绩总览 · 全部学生':'我的成绩'}</h2>
+    <p><button class="btn ghost sm" onclick="oneClickDemo()">重新一键跑一遍</button>
+       <button class="btn ghost sm" onclick="exportCSV()">导出评分表 CSV</button>
+       <button class="btn ghost sm" onclick="exportFeedbackCSV()">导出反馈单 CSV</button></p>
+  </div>`;
+  if(!subs.length){
+    html+=`<div class="card"><p class="smallnote">还没有评估结果。点上方「一键跑通全流程」，或到「演示与迁移」载入样本后在「评估引擎」运行。</p></div>`;
+    $('#view-result').innerHTML=html; return;
+  }
+  subs.forEach(s=>{
+    const badItems=(s.consistency?.items||[]).filter(i=>i.status==='不一致');
+    const t=s.truth||{};
+    const det=s.diagnosis||autoDetect(s,t,s.consistency||{items:[]});
+    const riskCls=det.level==='正常'?'ok':det.level==='需关注'?'warn':'bad';
+    html+=`<div class="card">
+      <h2>第 ${s.submitSeq||'?'} 份 · ${esc(s.sampleName||s.studentName)} · AI 总分 ${fmt(s.aiTotal||0,1)}${s.finalTotal!=null?` · 终审 ${fmt(s.finalTotal,1)}`:''}</h2>
+      <p class="smallnote">提交时间 ${esc(s.createdAt||'—')}（提交顺序 ${s.submitSeq||'?'}） · 评分来源：${esc(s.scoreSource||'—')}</p>
+      <div style="background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0">
+        <b>系统自动诊断：</b><span class="tag ${riskCls}">${det.level}</span>
+        <span class="smallnote">风险分 ${det.risk}/100 · ${esc(det.verdict)}</span>
+        <div style="margin-top:6px">${det.signals.map(x=>`<div class="smallnote" style="color:${x.bad?'var(--bad)':'var(--ok)'}">
+          ${x.bad?'✕':'✓'} ${esc(x.label)}</div>`).join('')}</div>
+      </div>
+      <div class="grid3" style="margin:10px 0">
+        <div class="metric"><span>超调量（代码真值）</span><b>${t.overshoot!=null?fmt(t.overshoot,2)+'%':'—'}</b></div>
+        <div class="metric"><span>峰值时间</span><b>${t.tp!=null?fmt(t.tp*1000,1)+' ms':'—'}</b></div>
+        <div class="metric"><span>稳态值</span><b>${t.yss!=null?fmt(t.yss,4):'—'}</b></div>
+      </div>
+      ${badItems.length?`<div class="hl-bad"><b>⚠ ${badItems.length} 项不一致，已转教师复核：</b><br>
+        ${badItems.map(i=>esc(i.name)+'：真值 '+esc(i.truth)+'，报告称 '+esc(i.claim||'—')).join('<br>')}</div>`
+        :`<div class="hl-ok">图、数据、结论一致，无需转复核。</div>`}
+      <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--brand);font-weight:600">展开逐维评分与证据定位（${(s.aiScores||[]).length} 维）</summary>
+        <table style="margin-top:10px"><tr><th>维度</th><th>分数</th><th>理由（锚点）</th><th>证据位置</th></tr>
+        ${(s.aiScores||[]).map(x=>`<tr><td>${esc(x.dimension)}</td><td><b>${x.score}</b></td>
+          <td class="reason">${esc(x.reason)}</td><td><div class="evidence">${esc(x.evidence)}</div></td></tr>`).join('')}</table>
+      </details>
+      <p style="margin-top:8px">${isTeacher
+        ?`<button class="btn ghost sm" onclick="selectSub('${s.id}');switchView('teacher')">进入终审</button>`
+        :`<button class="btn ghost sm" onclick="selectSub('${s.id}');switchView('feedback')">查看反馈 / 提出复核</button>`}</p>
+    </div>`;
+  });
+  const withTeacher=subs.filter(s=>s.finalTotal!=null);
+  const normal=subs.filter(s=>s.diagnosis?.level==='正常').length;
+  html+=`<div class="card"><h3>一句话结论</h3>
+    <p>${subs.length} 份报告（按提交顺序）：<b>${normal} 份正常</b>，<b>${subs.length-normal} 份需关注或转复核</b>；已终审 ${withTeacher.length} 份。${isTeacher?'区分度与偏差分析见「PDCA 统计」。':''}</p></div>`;
+  $('#view-result').innerHTML=html;
+}
+
+function resetAll(){
+  if(!confirm('确认清空本地所有提交与配置并恢复初始状态？此操作不可撤销。')) return;
+  localStorage.removeItem('lab-eval-state');
+  DB={courses:JSON.parse(JSON.stringify(DEFAULT_COURSES)),currentCourse:'control',role:'student',
+    api:{url:'',key:'',model:'',useMock:true},submissions:[],pdcaRounds:[],initialized:false};
+  normalizeCourses();
+  save(); renderAll(); toast('已恢复初始状态');
+}
+
+/* ============================================================================
+   6. 视图渲染：课程适配 / 学生提交 / 评估引擎
+   ============================================================================ */
+/* ---------- 教师发布作业 ---------- */
+function renderPublish(){
+  const c=course(), a=c.assignment||defaultAssignment();
+  const pub=a.published;
+  $('#view-publish').innerHTML=`
+  <div class="card" style="border:2px solid var(--brand);background:var(--brand-soft)">
+    <h2 style="font-size:19px">发布作业 · ${esc(c.name)}</h2>
+    <p>教师布置本次作业并确认截止时间；发布后学生端「收到的作业」才会显示，学生才能提交。</p>
+    <div class="grid2" style="margin-top:12px">
+      <div><label>作业标题</label><input type="text" id="as-title" value="${esc(a.title)}" placeholder="例：实验一 阶跃响应建模与仿真"></div>
+      <div><label>作业要求 / 说明</label><input type="text" id="as-require" value="${esc(a.require)}" placeholder="例：提交报告 + 原始数据 + 过程记录"></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="margin:0">作业截止日期</label>
+      <input type="datetime-local" id="as-deadline" value="${esc(toLocalInput(c.deadline))}" style="width:230px">
+      <button class="btn" onclick="publishAssignment()">${pub?'更新并重新发布':'发布作业'}</button>
+      ${pub?'<button class="btn ghost" onclick="unpublishAssignment()">撤回发布</button>':''}
+    </div>
+    <div class="grid3" style="margin-top:12px">
+      <div class="metric"><span>发布状态</span><b>${pub?'<span class="tag ok">已发布</span>':'<span class="tag warn">未发布</span>'}</b></div>
+      <div class="metric"><span>截止时间</span><b style="font-size:13px">${esc(deadlineState(c).text)}</b></div>
+      <div class="metric"><span>发布时间</span><b style="font-size:13px">${esc(a.publishedAt||'—')}</b></div>
+    </div>
+  </div>`;
+}
+function publishAssignment(){
+  const c=course();
+  const title=$('#as-title').value.trim(), require=$('#as-require').value.trim(), dl=$('#as-deadline').value;
+  if(!title){ toast('请填写作业标题');return; }
+  if(!dl){ toast('请确认作业截止日期');return; }
+  c.deadline=new Date(dl).toISOString();
+  c.assignment={published:true,title,require,publishedAt:new Date().toLocaleString('zh-CN')};
+  save(); renderAll(); toast('作业已发布，学生端现在可以收到');
+}
+function unpublishAssignment(){
+  if(!confirm('撤回后学生将无法再提交或修改作业，确认撤回？')) return;
+  course().assignment.published=false; save(); renderAll(); toast('作业已撤回发布');
+}
+
+/* ---------- 学生收到作业 ---------- */
+function renderAssignment(){
+  const c=course(), a=c.assignment||defaultAssignment(), mine=mySubmission(), ds=deadlineState();
+  const pub=a.published;
+  $('#view-assignment').innerHTML=`
+  <div class="card" style="border:2px solid var(--brand);background:var(--brand-soft)">
+    <h2 style="font-size:19px">收到的作业 · ${esc(c.name)}</h2>
+    ${pub?`
+      <h3 style="margin:10px 0 4px">${esc(a.title)}</h3>
+      ${a.require?`<p>${esc(a.require)}</p>`:''}
+      <p class="smallnote">教师发布于 ${esc(a.publishedAt||'—')} · 截止：${esc(ds.text)} <span class="tag ${ds.level}">${ds.closed?'已截止':'截止前可提交'}</span></p>
+      <p style="margin-top:12px">
+        <button class="btn" ${ds.closed?'disabled':''} onclick="switchView('submit')">${mine?'修改我的作业':'去提交作业'}</button>
+      </p>`
+      :`<div class="hl-warn">教师尚未发布本次作业，请等待教师发布后再提交。</div>`}
+  </div>
+  ${pub&&mine?`<div class="card"><h3>我的作业状态</h3>
+    <p>当前版本 v${mine.version||1} · ${statusTag(mine.status||'待评估')} · 提交于 ${esc(mine.createdAt)}</p>
+    <p><button class="btn ghost sm" onclick="selectSub('${mine.id}');switchView('feedback')">查看反馈</button></p></div>`:''}`;
+}
+
+function renderConfig(){
+  const c=course();
+  const totalW=c.dimensions.reduce((s,d)=>s+(Number(d.weight)||0),0);
+  $('#view-config').innerHTML=`
+  <div class="card">
+    <h2>课程适配配置 · ${esc(c.name)}</h2>
+    <h3>作业截止日期</h3>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input type="datetime-local" id="cfgDeadline" value="${esc(toLocalInput(c.deadline))}" style="width:230px">
+      <button class="btn ghost sm" onclick="saveDeadline()">保存</button>
+      <span class="tag ${deadlineState(c).level}">${esc(deadlineState(c).text)}</span>
+    </div>
+    <div class="smallnote" style="margin-top:6px">截止后学生不能提交/修改/复核；教师仍可终审发布成绩。</div>
+    <h3>① 指标权重与评分锚点表</h3>
+    <div class="smallnote" style="margin-bottom:8px">权重合计 <b style="color:${Math.abs(totalW-100)<0.1?'var(--ok)':'var(--bad)'}">${fmt(totalW,1)}%</b></div>
+    <table>
+      <tr><th style="width:150px">维度名称</th><th style="width:70px">权重</th><th>锚点：优 / 良 / 中 / 差</th><th style="width:50px">操作</th></tr>
+      ${c.dimensions.map((d,i)=>`<tr>
+        <td><input type="text" value="${esc(d.name)}" onchange="editDim(${i},'name',null,this.value)"></td>
+        <td><input type="number" min="0" max="100" step="1" value="${d.weight}" onchange="editDim(${i},'weight',null,this.value)"></td>
+        <td>${['优','良','中','差'].map(l=>`<div style="display:flex;gap:6px;margin-bottom:4px">
+          <span class="tag ${l==='优'?'ok':l==='良'?'info':l==='中'?'warn':'bad'}" style="flex:none;width:28px;text-align:center">${l}</span>
+          <input type="text" value="${esc(d.anchors[l]||'')}" onchange="editDim(${i},'anchor','${l}',this.value)"></div>`).join('')}</td>
+        <td><button class="btn bad sm" onclick="delDim(${i})">删</button></td>
+      </tr>`).join('')}
+    </table>
+    <p style="margin-top:10px">
+      <button class="btn ghost sm" onclick="addDim()">+ 新增维度</button>
+      <button class="btn ghost sm" onclick="normalizeWeights()">权重归一化到 100%</button>
+    </p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>② 领域基准库（理论公式与容差）</h3>
+      <label>输入类型</label>
+      <select onchange="c.benchmark.inputType=this.value;save();toast('已更新输入类型')">
+        ${['step','sine','impulse','other'].map(v=>`<option value="${v}" ${c.benchmark.inputType===v?'selected':''}>${v}</option>`).join('')}
+      </select>
+      <table style="margin-top:10px">
+        <tr><th>指标</th><th>公式</th><th>说明</th><th></th></tr>
+        ${c.benchmark.formulas.map((f,i)=>`<tr>
+          <td><input type="text" value="${esc(f.name)}" onchange="editFormula(${i},'name',this.value)"></td>
+          <td><input type="text" value="${esc(f.expr)}" onchange="editFormula(${i},'expr',this.value)"></td>
+          <td><input type="text" value="${esc(f.note||'')}" onchange="editFormula(${i},'note',this.value)"></td>
+          <td><button class="btn bad sm" onclick="delFormula(${i})">删</button></td></tr>`).join('')}
+      </table>
+      <button class="btn ghost sm" style="margin-top:8px" onclick="addFormula()">+ 新增公式</button>
+      <h3>容差范围</h3>
+      <div class="grid3">
+        <div><label>超调（百分点）</label><input type="number" step="0.5" value="${c.benchmark.tolerance.overshoot}" onchange="editTol('overshoot',this.value)"></div>
+        <div><label>调节时间（ms）</label><input type="number" step="1" value="${c.benchmark.tolerance.settling}" onchange="editTol('settling',this.value)"></div>
+        <div><label>稳态（%）</label><input type="number" step="0.5" value="${c.benchmark.tolerance.steady}" onchange="editTol('steady',this.value)"></div>
+      </div>
+      <label>课程参考参数</label><textarea onchange="c.benchmark.refs=this.value;save()">${esc(c.benchmark.refs||'')}</textarea>
+    </div>
+    <div class="card">
+      <h3>④ 典型图表类型清单</h3>
+      <div>${c.chartTypes.map((t,i)=>`<span class="tag gray" style="margin:3px">${esc(t)}
+        <button class="btn bad sm" style="padding:0 4px" onclick="delChart(${i})">×</button></span>`).join('')}</div>
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <input type="text" id="newChart" placeholder="新增图表类型，如 频率响应曲线">
+        <button class="btn ghost sm" style="width:auto;flex:none" onclick="addChart()">添加</button>
+      </div>
+      <h3>新建课程</h3>
+      <button class="btn ghost sm" onclick="createCourse()">+ 新建课程</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>③ 结构化提示词模板（角色 + 锚点 + 权重 + 强制 JSON）</h3>
+    <textarea id="promptTpl" style="min-height:210px;font-family:Consolas,monospace" onchange="course().prompt=this.value;save();toast('提示词已保存')">${esc(c.prompt)}</textarea>
+    <p style="margin-top:8px"><button class="btn ghost sm" onclick="previewPrompt()">预览渲染后的提示词</button>
+      <button class="btn ghost sm" onclick="course().prompt=defaultPrompt(course());save();renderAll()">恢复模板</button></p>
+    <div id="promptPreview" class="hidden"><h3>预览</h3><pre id="promptPreviewText"></pre></div>
+  </div>`;
+}
+function editDim(i,field,level,val){
+  const d=course().dimensions[i];
+  if(field==='name') d.name=val;
+  else if(field==='weight') d.weight=Number(val)||0;
+  else d.anchors[level]=val;
+  save();
+}
+function addDim(){
+  course().dimensions.push({id:uid(),name:'新维度',weight:0,
+    anchors:{'优':'具体表现','良':'具体表现','中':'具体表现','差':'具体表现'}});
+  save();renderAll();
+}
+function delDim(i){ course().dimensions.splice(i,1);save();renderAll(); }
+function normalizeWeights(){
+  const ds=course().dimensions; const sum=ds.reduce((s,d)=>s+(Number(d.weight)||0),0);
+  if(sum<=0){ toast('权重总和为 0，无法归一化');return; }
+  ds.forEach(d=>d.weight=Math.round((Number(d.weight)||0)/sum*1000)/10);
+  const diff=100-ds.reduce((s,d)=>s+d.weight,0);
+  ds[ds.length-1].weight=Math.round((ds[ds.length-1].weight+diff)*10)/10;
+  save();renderAll();toast('已归一化到 100%');
+}
+function editFormula(i,f,v){ course().benchmark.formulas[i][f]=v;save(); }
+function addFormula(){ course().benchmark.formulas.push({name:'新指标',expr:'公式',note:''});save();renderAll(); }
+function delFormula(i){ course().benchmark.formulas.splice(i,1);save();renderAll(); }
+function saveDeadline(){
+  const v=$('#cfgDeadline').value; if(!v){ toast('请选择截止日期');return; }
+  course().deadline=new Date(v).toISOString(); save(); renderAll(); toast('截止日期已保存');
+}
+function editTol(k,v){ course().benchmark.tolerance[k]=Number(v)||0;save(); }
+function delChart(i){ course().chartTypes.splice(i,1);save();renderAll(); }
+function addChart(){
+  const v=$('#newChart').value.trim(); if(!v) return;
+  course().chartTypes.push(v);save();renderAll();
+}
+/* 新建/管理课程弹窗（顶部按钮与各页入口共用） */
+function openCourseModal(){
+  let box=$('#courseModal');
+  if(!box){
+    box=document.createElement('div'); box.id='courseModal';
+    box.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:90';
+    box.innerHTML=`<div class="card" style="width:min(600px,92vw);margin:0;max-height:88vh;overflow:auto">
+      <h2>新建 / 管理课程</h2>
+      <label>课程名称</label><input type="text" id="nc-name" placeholder="例如：材料力学实验">
+      <label>基于模板</label><select id="nc-tpl"></select>
+      <p style="margin-top:12px"><button class="btn" onclick="createCourseFromModal()">创建并切换到该课程</button>
+        <button class="btn ghost" onclick="$('#courseModal').remove()">关闭</button></p>
+      <h3>已有课程</h3><div id="nc-list"></div>
+    </div>`;
+    document.body.appendChild(box);
+  }
+  $('#nc-tpl').innerHTML='<option value="__blank__">空白模板（通用维度与公式）</option>'
+    +DB.courses.map(c=>`<option value="${c.id}" ${c.id===DB.currentCourse?'selected':''}>复制：${esc(c.name)}</option>`).join('');
+  renderCourseListInModal();
+}
+function renderCourseListInModal(){
+  const box=$('#nc-list'); if(!box) return;
+  box.innerHTML=DB.courses.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
+    <b style="flex:1">${esc(c.name)} ${c.id===DB.currentCourse?'<span class="tag ok">当前</span>':''}</b>
+    <span class="smallnote">${c.dimensions.length} 维 · ${c.chartTypes.length} 图</span>
+    <button class="btn ghost sm" onclick="switchToCourse('${c.id}')">切换</button>
+    <button class="btn ghost sm" onclick="deleteCourse('${c.id}')">删除</button>
+  </div>`).join('');
+}
+function switchToCourse(id){
+  DB.currentCourse=id; save(); renderAll();
+  if($('#courseModal')) $('#courseModal').remove();
+  toast('已切换到：'+course().name);
+}
+function deleteCourse(id){
+  if(DB.courses.length<=1){ toast('至少保留一门课程');return; }
+  const c=DB.courses.find(x=>x.id===id); if(!c) return;
+  if(!confirm('确认删除课程「'+c.name+'」？该课程的提交记录不会被删除。')) return;
+  DB.courses=DB.courses.filter(x=>x.id!==id);
+  if(DB.currentCourse===id) DB.currentCourse=DB.courses[0].id;
+  save(); renderAll(); renderCourseListInModal();
+  $('#nc-tpl').innerHTML='<option value="__blank__">空白模板（通用维度与公式）</option>'
+    +DB.courses.map(x=>`<option value="${x.id}" ${x.id===DB.currentCourse?'selected':''}>复制：${esc(x.name)}</option>`).join('');
+  toast('已删除课程：'+c.name);
+}
+function createCourseFromModal(){
+  const name=$('#nc-name').value.trim(); if(!name){ toast('请填写课程名称');return; }
+  const tpl=$('#nc-tpl').value;
+  let c;
+  if(tpl==='__blank__'){
+    const base=DB.courses.find(x=>x.id==='control')||DB.courses[0];
+    c=JSON.parse(JSON.stringify(base));
+    c.dimensions=c.dimensions.map((d,i)=>({...d,weight:Math.round(100/c.dimensions.length)}));
+    c.benchmark={metricType:'step',inputType:'step',formulas:[] ,tolerance:{overshoot:5,settling:10,steady:5},refs:'（请填写本课程理论公式与参考参数）'};
+    c.chartTypes=['实验曲线','数据表截图'];
+  }else{
+    const src=DB.courses.find(x=>x.id===tpl); if(!src){ toast('模板不存在');return; }
+    c=JSON.parse(JSON.stringify(src));
+  }
+  c.id=uid(); c.name=name; c.prompt=defaultPrompt({name});
+  DB.courses.push(c); DB.currentCourse=c.id; save(); renderAll(); $('#courseModal').remove();
+  toast('已创建课程：'+name+'。可在「课程适配配置」中改指标、公式和提示词');
+}
+function createCourse(){ openCourseModal(); }
+function previewPrompt(){
+  const s=DB.submissions[0]||makeDemoSamples()[0];
+  const truth=computeStepMetrics(parseCSV(s.rawData));
+  const txt=buildPrompt(course(),s,truth,checkConsistency(truth,s,course()));
+  $('#promptPreview').classList.remove('hidden'); $('#promptPreviewText').textContent=txt;
+}
+
+/* ---------- 学生提交端：一份 Word/PDF 自动解析 ---------- */
+/* docx 用浏览器原生 DecompressionStream 解 zip，零依赖、可离线双击运行；
+   pdf 优先 pdf.js（可选 CDN），加载失败则原生提取 ASCII/数字兜底。 */
+const PDFJS_CDN='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+let _pdfjs=null;
+
+async function inflateRaw(u8){
+  if(typeof DecompressionStream==='undefined') throw new Error('当前浏览器不支持 zip 解压，请使用新版 Edge/Chrome');
+  const ds=new DecompressionStream('deflate-raw');
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer());
+}
+async function inflateDeflate(u8){
+  const ds=new DecompressionStream('deflate');
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer());
+}
+function decode(bytes,enc){ try{ return new TextDecoder(enc||'utf-8').decode(bytes); }catch(e){ return ''; } }
+
+/* 读取 docx（zip）中的成员文件 */
+async function unzipDocx(buf){
+  const u8=new Uint8Array(buf), dv=new DataView(buf);
+  let eocd=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){
+    if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+  }
+  if(eocd<0) throw new Error('不是有效的 docx 文件');
+  const count=dv.getUint16(eocd+10,true), cdOff=dv.getUint32(eocd+16,true);
+  const files={}; let p=cdOff;
+  for(let i=0;i<count;i++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method=dv.getUint16(p+10,true), compSize=dv.getUint32(p+20,true);
+    const nameLen=dv.getUint16(p+28,true), extraLen=dv.getUint16(p+30,true), commentLen=dv.getUint16(p+32,true);
+    const localOff=dv.getUint32(p+42,true);
+    const name=decode(u8.subarray(p+46,p+46+nameLen));
+    const lnLen=dv.getUint16(localOff+26,true), lxLen=dv.getUint16(localOff+28,true);
+    const dataOff=localOff+30+lnLen+lxLen;
+    const raw=u8.subarray(dataOff,dataOff+compSize);
+    let out=raw;
+    if(method===8) out=await inflateRaw(raw);
+    files[name]=out;
+    p+=46+nameLen+extraLen+commentLen;
+  }
+  return files;
+}
+function xmlNodes(root,local){
+  return Array.prototype.filter.call(root.getElementsByTagName('*'),n=>n.localName===local);
+}
+function xmlText(n){
+  let s='';
+  if(n.nodeType===3) return n.nodeValue||'';
+  for(const c of n.childNodes){
+    if(c.localName==='t'||c.localName==='instrText'&&false) s+=c.textContent||'';
+    else if(c.localName==='tab') s+='\t';
+    else if(c.localName==='br'||c.localName==='cr') s+='\n';
+    else if(c.nodeType!==8) s+=xmlText(c);
+  }
+  return s;
+}
+function tablesFromXml(doc){
+  const out=[];
+  for(const tbl of xmlNodes(doc,'tbl')){
+    const rows=[];
+    for(const tr of xmlNodes(tbl,'tr')){
+      const cells=xmlNodes(tr,'tc').map(tc=>xmlNodes(tc,'p').map(xmlText).join(' ').replace(/\s+/g,' ').trim());
+      if(cells.join('').trim()) rows.push(cells);
+    }
+    if(rows.length>=2) out.push(rows);
+  }
+  return out;
+}
+/* 从表格里找"第一列单调递增、第二列数值变化"的数据表 → CSV */
+function tableToCSV(tables){
+  for(const rows of tables){
+    const n=(rows[0]||[]).length;
+    for(let a=0;a<n;a++) for(let b=0;b<n;b++){
+      if(a===b) continue;
+      const pairs=rows.map(r=>[parseFloat(r[a]),parseFloat(r[b])]).filter(p=>isFinite(p[0])&&isFinite(p[1]));
+      if(pairs.length<5) continue;
+      const xs=pairs.map(p=>p[0]);
+      const mono=xs.every((v,i)=>i===0||v>=xs[i-1])||xs.every((v,i)=>i===0||v<=xs[i-1]);
+      const ys=pairs.map(p=>p[1]);
+      if(!mono||new Set(ys).size<3) continue;
+      return 'time_s,response_y\n'+pairs.map(p=>p.join(',')).join('\n');
+    }
+  }
+  return '';
+}
+/* 从文本中找"数值 数值"连续行作为数据表 */
+function textToCSV(text){
+  const pairs=[];
+  for(const line of text.split(/\r?\n/)){
+    const m=line.match(/^\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*[,，\t ]\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*$/i);
+    if(m) pairs.push([+m[1],+m[2]]);
+  }
+  if(pairs.length<5) return '';
+  const xs=pairs.map(p=>p[0]);
+  if(!(xs.every((v,i)=>i===0||v>=xs[i-1])||xs.every((v,i)=>i===0||v<=xs[i-1]))) return '';
+  if(new Set(pairs.map(p=>p[1])).size<3) return '';
+  return 'time_s,response_y\n'+pairs.map(p=>p.join(',')).join('\n');
+}
+/* 从报告正文自动抽取结论、过程留痕、图表标注 */
+function autoExtractFields(text,images){
+  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const numLine=l=>/\d/.test(l);
+  const conclusion=lines.filter(l=>/超调|峰值|稳态|调节时间|上升时间|结论|结果表明/.test(l)&&numLine(l)).slice(0,6).join('\n');
+  const log=lines.filter(l=>/\d{1,2}:\d{2}|日志|操作步骤|开始|完成/.test(l)).slice(0,12).join('\n');
+  const shots=(text.match(/[\w\u4e00-\u9fa5\-]+\.(?:png|jpe?g|bmp|svg)/gi)||[]).slice(0,10).join(', ');
+  const prompts=lines.filter(l=>/提示词|大模型|AI|ChatGPT|通义|文心/.test(l)).slice(0,6).join('\n');
+  const seg=text.match(/(?:图\s*\d+|Figure\s*\d+)[^\n]{0,100}/gi)||[];
+  const os=text.match(/超调(?:量)?[^%\d]{0,12}(\d+(?:\.\d+)?)\s*%/);
+  const tpM=text.match(/峰值时间[^0-9]{0,12}(\d+(?:\.\d+)?)\s*(ms|毫秒|s|秒)/i);
+  const ss=text.match(/稳态值[^0-9]{0,12}(\d+(?:\.\d+)?)/);
+  return {
+    conclusion, log, shots, prompts,
+    figureName:images[0]||seg[0]||'',
+    figure:{
+      overshoot:os?+os[1]:null,
+      tp:tpM?(+tpM[1])*(/ms|毫秒/i.test(tpM[2])?0.001:1):null,
+      steady:ss?+ss[1]:null,
+      trend:seg.slice(0,2).join('；')
+    }
+  };
+}
+async function parseDocxFile(file){
+  const files=await unzipDocx(await file.arrayBuffer());
+  const docXml=files['word/document.xml'];
+  if(!docXml) throw new Error('docx 中未找到正文');
+  const doc=new DOMParser().parseFromString(decode(docXml),'application/xml');
+  const body=xmlNodes(doc,'body')[0]||doc;
+  const parts=[];
+  for(const child of body.childNodes){
+    if(child.localName==='p') parts.push(xmlText(child));
+    else if(child.localName==='tbl'){
+      for(const tr of xmlNodes(child,'tr')) parts.push(xmlNodes(tr,'tc').map(tc=>xmlText(tc).replace(/\s+/g,' ').trim()).join(' | '));
+    }
+  }
+  const text=parts.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  const images=Object.keys(files).filter(k=>/^word\/media\//.test(k)).map(k=>k.split('/').pop());
+  return {text,csv:tableToCSV(tablesFromXml(doc))||textToCSV(text),images,warn:''};
+}
+function loadPdfJs(){
+  if(_pdfjs) return Promise.resolve(_pdfjs);
+  if(window.pdfjsLib){
+    _pdfjs=window.pdfjsLib;
+    if(_pdfjs.GlobalWorkerOptions) _pdfjs.GlobalWorkerOptions.workerSrc=PDFJS_CDN+'pdf.worker.min.js';
+    return Promise.resolve(_pdfjs);
+  }
+  return new Promise(resolve=>{
+    const s=document.createElement('script'); s.src=PDFJS_CDN+'pdf.min.js';
+    const timer=setTimeout(()=>resolve(null),4500);
+    s.onload=()=>{ clearTimeout(timer); if(window.pdfjsLib){ _pdfjs=window.pdfjsLib; if(_pdfjs.GlobalWorkerOptions) _pdfjs.GlobalWorkerOptions.workerSrc=PDFJS_CDN+'pdf.worker.min.js'; resolve(_pdfjs);} else resolve(null); };
+    s.onerror=()=>{ clearTimeout(timer); resolve(null); };
+    document.head.appendChild(s);
+  });
+}
+/* PDF 离线兜底：解压 FlateDecode 流，提取可见 ASCII 与数字 */
+async function extractPdfTextNative(buf){
+  const latin=decode(new Uint8Array(buf),'latin1');
+  const out=[];
+  const re=/stream\r?\n?([\s\S]*?)\r?\n?endstream/g;
+  let m;
+  while((m=re.exec(latin))){
+    let raw=m[1];
+    if(raw.charCodeAt(0)===0x78){
+      const bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i)&0xff;
+      try{ raw=decode(await inflateDeflate(bytes),'latin1'); }catch(e){ continue; }
+    }
+    const parts=[];
+    const tr=/BT[\s\S]*?ET/g; let mm;
+    while((mm=tr.exec(raw))){
+      const seg=mm[0];
+      const strs=[...seg.matchAll(/\((?:\\.|[^\\()])*\)/g)].map(x=>x[0].slice(1,-1).replace(/\\([()\\])/g,'$1'));
+      if(strs.length) parts.push(strs.join(''));
+    }
+    if(parts.length) out.push(parts.join(' '));
+  }
+  return out.join('\n').trim();
+}
+async function parsePdfFile(file){
+  const lib=await loadPdfJs();
+  if(lib){
+    try{
+      const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+      const pages=[];
+      for(let i=1;i<=Math.min(pdf.numPages,30);i++){
+        const tc=await (await pdf.getPage(i)).getTextContent();
+        const rows=tc.items.map(it=>({y:(it.transform&&it.transform[5])||0,s:it.str||''})).sort((a,b)=>b.y-a.y);
+        pages.push(rows.map(r=>r.s).join(' '));
+      }
+      const text=pages.join('\n').trim();
+      if(text.length) return {text,csv:textToCSV(text),images:[],warn:''};
+    }catch(e){}
+  }
+  const text=await extractPdfTextNative(await file.arrayBuffer());
+  return {text,csv:textToCSV(text),images:[],
+    warn:text.length<80?'未能自动提取足够文本（扫描版/中文 CID 字体常见）。请手动粘贴正文与数据表，或另存为 .docx 再上传。':'离线提取有限，请核对下方自动填充内容。'};
+}
+async function parseReportFile(file){
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(ext==='docx') return await parseDocxFile(file);
+  if(ext==='pdf') return await parsePdfFile(file);
+  if(ext==='doc') throw new Error('旧版 .doc 不支持，请用 Word 另存为 .docx');
+  const text=await file.text();
+  return {text,csv:textToCSV(text),images:[],warn:''};
+}
+let _parsedImages=[];
+async function handleReportFile(file){
+  if(!file) return;
+  const box=$('#parseStatus'); if(box) box.innerHTML='正在解析 '+esc(file.name)+' …';
+  try{
+    const r=await parseReportFile(file);
+    _parsedImages=r.images||[];
+    const f=autoExtractFields(r.text||'',_parsedImages);
+    $('#f-report').value=r.text||'';
+    if(r.csv) $('#f-csv').value=r.csv;
+    if(f.conclusion) $('#f-conclusion').value=f.conclusion;
+    if(f.log) $('#f-log').value=f.log;
+    if(f.shots) $('#f-shots').value=f.shots;
+    if(f.prompts) $('#f-prompts').value=f.prompts;
+    if(f.figureName) $('#f-figname').value=f.figureName;
+    if(f.figure.overshoot!=null) $('#f-os').value=f.figure.overshoot;
+    if(f.figure.tp!=null) $('#f-tp').value=+(f.figure.tp*1000).toFixed(2);
+    if(f.figure.steady!=null) $('#f-ss').value=f.figure.steady;
+    const rows=r.csv?r.csv.split('\n').length-1:0;
+    box.innerHTML=`<span class="tag ok">已解析</span> 正文 ${(r.text||'').length} 字 · 数据表 ${rows} 行 · 图 ${_parsedImages.length} 张`
+      +(r.csv?'':' <span class="tag warn">未提取到数据表，真值无法计算，请手动补充</span>')
+      +(r.warn?'<br><span class="tag warn">'+esc(r.warn)+'</span>':'');
+    toast('解析完成，请核对下方内容');
+  }catch(e){
+    box.innerHTML='<span class="tag bad">解析失败</span> '+esc(e.message)+'；可直接手动粘贴正文。';
+  }
+}
+function bindDropZone(){
+  const z=$('#dropZone'); if(!z) return;
+  z.ondragover=e=>{ e.preventDefault(); z.classList.add('drag'); };
+  z.ondragleave=()=>z.classList.remove('drag');
+  z.ondrop=e=>{ e.preventDefault(); z.classList.remove('drag'); if(e.dataTransfer.files[0]) handleReportFile(e.dataTransfer.files[0]); };
+}
+
+/* ---------- 学生提交端 ---------- */
+function renderSubmit(){
+  const mine=mySubmission(), ds=deadlineState(), me=currentStudent();
+  const pub=assignmentPublished(), blocked=!pub||ds.closed;
+  const locked=blocked;
+  $('#view-submit').innerHTML=`
+  <div class="card">
+    <h2>提交实验报告 · ${esc(course().name)}</h2>
+    <p class="smallnote">当前学生：<b>${esc(me.name)}</b>（${esc(me.no)}） · 截止：${esc(ds.text)}
+      <span class="tag ${ds.level}">${locked?'已锁定':'截止前可修改'}</span></p>
+    ${!pub?'<div class="hl-warn">教师尚未发布本次作业，暂时不能提交。请到「收到的作业」查看状态。</div>':''}
+    ${pub&&ds.closed?'<div class="hl-bad">已过截止日期，作业已锁定，不能提交或修改。如需变更请联系教师。</div>':''}
+    ${mine?`<div class="hl-ok">你在本课程已有 1 份作业（当前 v${mine.version||1}，${esc(mine.status)}）。重新提交会更新这一份并生成新版本，历史保留。</div>`:''}
+    <div id="dropZone" class="dropzone" style="${locked?'opacity:.5;pointer-events:none':''}">
+      <div style="font-size:26px">📄</div>
+      <b>${mine?'重新上传报告以更新作业':'上传一份实验报告（Word / PDF，一份即可）'}</b>
+      <p class="smallnote">拖入或选择 .docx / .pdf / .txt。系统自动从同一份文件里提取正文、数据表、图注和过程留痕。</p>
+      <input type="file" id="f-upload" accept=".docx,.pdf,.txt,.md" ${locked?'disabled':''} onchange="handleReportFile(this.files[0])">
+      <div id="parseStatus"></div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div><label>姓名</label><input type="text" id="f-name" value="${esc(me.name)}"></div>
+      <div><label>学号</label><input type="text" id="f-no" value="${esc(me.no)}"></div>
+    </div>
+    <details open style="margin-top:12px"><summary style="cursor:pointer;color:var(--brand);font-weight:600">报告内容（自动提取，可手动修改）</summary>
+      <label>报告正文</label>
+      <textarea id="f-report" style="min-height:150px" placeholder="上传后自动填入，也可直接粘贴……">${esc(mine?.reportText||'')}</textarea>
+      <label>原始数据（真值只用这里的数据算）</label>
+      <textarea id="f-csv" style="min-height:90px;font-family:Consolas,monospace" placeholder="time_s,response_y&#10;0,0&#10;0.001,0.221……">${esc(mine?.rawData||'')}</textarea>
+      <div class="grid2">
+        <div><label>结论文字</label><textarea id="f-conclusion" style="min-height:60px">${esc(mine?.conclusion||'')}</textarea></div>
+        <div><label>曲线图文件名 / 图注</label><input type="text" id="f-figname" value="${esc(mine?.figureName||'')}"></div>
+      </div>
+      <div class="grid3" style="margin-top:8px">
+        <div><label>图上标注超调 %</label><input type="number" step="0.1" id="f-os" value="${mine?.figure?.overshoot??''}"></div>
+        <div><label>图上标注峰值(ms)</label><input type="number" step="0.1" id="f-tp" value="${mine?.figure?.tp!=null?+(mine.figure.tp*1000).toFixed(2):''}"></div>
+        <div><label>图上标注稳态值</label><input type="number" step="0.01" id="f-ss" value="${mine?.figure?.steady??''}"></div>
+      </div>
+      <h3>过程留痕</h3>
+      <div class="grid3">
+        <div><label>操作日志</label><textarea id="f-log" style="min-height:70px">${esc(mine?.process?.opLog||'')}</textarea></div>
+        <div><label>关键步骤截图</label><textarea id="f-shots" style="min-height:70px">${esc((mine?.process?.screenshots||[]).join(', '))}</textarea></div>
+        <div><label>AI 使用提示词记录</label><textarea id="f-prompts" style="min-height:70px">${esc(mine?.process?.prompts||'')}</textarea></div>
+      </div>
+    </details>
+    <p style="margin-top:14px"><button class="btn" ${locked?'disabled':''} onclick="submitWork()">${mine?`更新我的作业（v${(mine.version||1)+1}）`:'提交我的作业'}</button></p>
+  </div>
+  <div class="card">
+    <h2>我的作业（${mine?1:0} 份）</h2>
+    ${mine?`<table><tr><th>提交时间</th><th>时点</th><th>状态</th><th>版本</th><th>操作</th></tr>
+      <tr><td>${esc(mine.createdAt)}</td><td>${esc(mine.stage)}</td><td>${statusTag(mine.status)}</td><td>v${mine.version||1}</td>
+      <td><button class="btn ghost sm" onclick="selectSub('${mine.id}');switchView('feedback')">查看反馈</button></td></tr></table>
+      <h3>版本历史（${(mine.history||[]).length}）</h3>
+      <table><tr><th>时间</th><th>动作</th><th>分数</th></tr>
+        ${(mine.history||[]).map(h=>`<tr><td>${esc(h.at)}</td><td>${esc(h.action)}</td><td>${h.total??'—'}</td></tr>`).join('')}</table>`
+      :'<p class="smallnote">你还没有提交作业。上传一份报告即可开始。</p>'}
+  </div>`;
+  bindDropZone();
+}
+function readTextFile(input,targetId){
+  const f=input.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ $('#'+targetId).value=r.result; toast('已读取 '+f.name); };
+  r.readAsText(f,'UTF-8');
+}
+function statusTag(s){
+  const cls=/待|未/.test(s)?'warn':/完成|已发布|通过/.test(s)?'ok':/疑|不一致/.test(s)?'bad':'gray';
+  return `<span class="tag ${cls}">${esc(s||'—')}</span>`;
+}
+function submitWork(){
+  if(!assignmentPublished()){ toast('教师尚未发布本次作业，暂时不能提交');return; }
+  if(isClosed()){ toast('已过截止日期，无法提交或修改作业');return; }
+  const report=$('#f-report').value.trim(), csv=$('#f-csv').value.trim();
+  if(report.length<20){ toast('报告文本过短');return; }
+  if(csv.length<20){ toast('未提取到原始数据，真值无法计算。请从报告表格补充数据后再提交');return; }
+  const me=currentStudent(), at=new Date().toLocaleString('zh-CN');
+  const content={
+    reportText:report, rawData:csv, conclusion:$('#f-conclusion').value.trim(),
+    figureName:$('#f-figname').value.trim()||'未标注曲线图',
+    figure:{overshoot:numOrNull($('#f-os').value),tp:numOrNull($('#f-tp').value),steady:numOrNull($('#f-ss').value),trend:''},
+    process:{opLog:$('#f-log').value.trim(),
+      screenshots:$('#f-shots').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean),
+      prompts:$('#f-prompts').value.trim()}
+  };
+  let s=mySubmission();
+  if(s){
+    /* 同一学生同一课程：更新这一份作业，生成新版本，旧版归档 */
+    s.history.push({at,action:`v${s.version||1} 归档：截止前修改重交`,total:s.finalTotal??s.aiTotal??null});
+    Object.assign(s,content);
+    s.version=(s.version||1)+1; s.stage='初稿'; s.status='待评估'; s.createdAt=at;
+    s.aiScores=null;s.aiTotal=null;s.finalScores=null;s.finalTotal=null;
+    s.consistency=null;s.truth=null;s.prompt=null;s.flags=[];
+    s.reviewOpinion=null;s.reviewVerdict=null;s.diagnosis=null;
+  }else{
+    s={id:uid(),courseId:DB.currentCourse,studentId:me.id,studentName:$('#f-name').value||me.name,
+      studentNo:$('#f-no').value||me.no, ...content,
+      quiz:{score:0,answers:{}}, stage:'操作', status:'待评估', version:1,
+      createdAt:at, history:[], flags:[]};
+    s.history.push({at,action:'提交原始数据与过程记录',total:null});
+    addSubmission(s);
+  }
+  save(); selectSub(s.id); switchView(DB.role==='teacher'?'engine':'feedback');
+  toast(s.version>1?`作业已更新为 v${s.version}，请重新评估`:'提交成功，请运行评估');
+}
+function numOrNull(v){ const n=parseFloat(v); return isFinite(n)?n:null; }
+
+/* ---------- 评估引擎 ---------- */
+let selectedSubId=null;
+function selectSub(id){
+  selectedSubId=id;
+  const s=findSub(id); if(!s) return;
+  DB.currentCourse=s.courseId; renderCourseSelect(); save();
+  renderEngine();
+}
+function renderEngine(){
+  const subs=bySubmitOrder(DB.submissions.filter(s=>s.courseId===DB.currentCourse));
+  const s=findSub(selectedSubId)||subs[0];
+  if(s) selectedSubId=s.id;
+  const steps=[
+    ['提交','已提交原始数据与过程记录'],['真值计算','代码从 CSV 计算 σ%、tp、ts、ess'],
+    ['一致性校验','真值 ↔ 图 ↔ 结论，模型只判一致性'],['多维评分','锚点表 + 权重 + 强制 JSON']
+  ];
+  let html=`<div class="card">    <h2>评估引擎</h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="engineSub" style="max-width:420px" onchange="selectSub(this.value)">
+        ${subs.map(x=>`<option value="${x.id}" ${x.id===selectedSubId?'selected':''}>${esc(x.studentName)} · ${esc(x.createdAt)} · ${esc(x.status)}</option>`).join('')}
+      </select>
+      <button class="btn" ${s?'':'disabled'} onclick="runEvaluation('${selectedSubId||''}')">运行完整评估</button>
+      <span class="smallnote">接口模式：${DB.api.useMock?'内置模拟数据（无需 key）':esc(DB.api.model||'真实模型')}</span>
+    </div></div>`;
+  if(!s){ html+=`<div class="card"><p class="smallnote">暂无提交，请先到「学生提交端」提交或载入演示样本。</p></div>`;
+    $('#view-engine').innerHTML=html; return; }
+  const done=[!!s.rawData,!!s.truth,!!s.consistency,!!s.aiScores];
+  const pct=done.filter(Boolean).length/4*100;
+  html+=`<div class="card"><h3>处理进度 · 当前时点：${esc(s.stage||'操作')}</h3>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="grid3">${steps.map((st,i)=>`<div class="stage-card ${done[i]?'done':''}">
+      <div class="num">${i+1}</div><b>${st[0]}</b><div class="smallnote">${st[1]}</div>
+      <div style="margin-top:6px">${done[i]?'<span class="tag ok">已完成</span>':'<span class="tag gray">待处理</span>'}</div>
+    </div>`).join('')}</div></div>`;
+  if(s.truth){
+    const t=s.truth;
+    html+=`<div class="card"><h3>① 代码计算的真值（不交给大模型）</h3>
+      ${t.error?`<div class="hl-bad">${esc(t.error)}</div>`:`
+      <div class="grid3">
+        ${[['超调量 σ%',fmt(t.overshoot,2)+'%'],['峰值时间 tp',fmt(t.tp*1000,1)+' ms'],['调节时间 ts(5%)',fmt(t.ts5*1000,1)+' ms'],
+           ['稳态值 yss',fmt(t.yss,4)],['稳态误差 ess',fmt(t.ess,2)+'%'],['有效数据点',t.count+' 个']]
+          .map(([k,v])=>`<div class="metric"><span>${k}</span><b>${v}</b></div>`).join('')}
+      </div>
+      <h3>计算过程</h3><pre>${esc(t.detail)}</pre>`}
+    </div>`;
+  }
+  if(s.consistency){
+    html+=`<div class="card">      <h3>② 一致性校验（真值 ↔ 曲线图标注 ↔ 结论文字）</h3>
+      <table><tr><th>检查项</th><th>代码真值</th><th>学生主张</th><th>偏差</th><th>容差</th><th>判定</th><th>依据</th></tr>
+      ${s.consistency.items.map(i=>`<tr style="${i.status==='不一致'?'background:var(--bad-bg)':''}">
+        <td>${esc(i.name)}</td><td>${esc(i.truth)}</td><td>${esc(i.claim||'—')}</td><td>${esc(i.diff||'—')}</td>
+        <td>${esc(i.tol||'—')}</td><td><span class="tag ${i.status==='一致'?'ok':'bad'}">${i.status}</span></td>
+        <td class="smallnote">${esc(i.note||'')}</td></tr>`).join('')}</table>
+      <p style="margin-top:10px">${s.consistency.ok?'<span class="tag ok">全部一致</span>':`<span class="tag bad">发现 ${s.consistency.items.filter(i=>i.status==='不一致').length} 项不一致，已转教师复核</span>`}
+      <span class="smallnote">过程留痕：日志 ${esc(s.consistency.evDetail.opLog)} · 截图 ${esc(s.consistency.evDetail.screenshots)} · 提示词 ${esc(s.consistency.evDetail.prompts)}</span></p>
+    </div>`;
+  }
+  if(s.aiScores){
+    html+=`<div class="card"><h3>③ 多维量化评分（评分来源：${esc(s.scoreSource||'模拟')}）</h3>
+      <div class="grid2">
+        <div><b>加权总分：<span style="font-size:24px;color:var(--brand)">${fmt(s.aiTotal,1)}</span></b>
+          <div class="smallnote">${esc(s.aiResult.overall||'')}</div>
+          ${s.aiResult.suspicion&&s.aiResult.suspicion!=='无'?`<div class="hl-warn">⚠ ${esc(s.aiResult.suspicion)}</div>`:''}
+        </div>
+        <div><button class="btn ghost sm" onclick="toggleJson()">查看/隐藏原始 JSON</button>
+          <div id="jsonBox" class="hidden"><pre>${esc(JSON.stringify(s.aiResult,null,2))}</pre></div></div>
+      </div>
+      <table style="margin-top:12px"><tr><th>维度</th><th>权重</th><th>分数</th><th>扣分/给分理由（锚点）</th><th>报告中的证据位置</th></tr>
+      ${s.aiScores.map((x,i)=>`<tr><td>${esc(x.dimension)}</td><td>${course().dimensions[i]?.weight??'—'}%</td>
+        <td><b>${x.score}</b></td><td class="reason">${esc(x.reason)}</td>
+        <td><div class="evidence">${esc(x.evidence)}</div></td></tr>`).join('')}</table>
+    </div>`;
+  }
+  html+=`<div class="card"><h3>结构化提示词（实际送入模型的内容）</h3>
+    <pre style="max-height:220px">${esc(s.prompt||'尚未运行评估')}</pre></div>`;
+  $('#view-engine').innerHTML=html;
+}
+function toggleJson(){ $('#jsonBox').classList.toggle('hidden'); }
+
+/* ============================================================================
+   7. 视图渲染：教师终审 / 学生反馈 / 时间线 / PDCA
+   ============================================================================ */
+function renderTeacher(){
+  const subs=bySubmitOrder(DB.submissions.filter(s=>s.flags&&s.flags.length || (s.aiTotal!=null&&s.finalTotal!=null&&Math.abs(s.aiTotal-s.finalTotal)>=5) || s.status==='待教师终审'));
+  const all=DB.submissions.filter(s=>s.aiScores);
+  const s=findSub(selectedSubId)||subs[0]||all[0];
+  let html=`<div class="card">    <h2>教师终审端</h2>
+    <h3>待复核列表（${subs.length}）</h3>
+    ${subs.length?`<table><tr><th>学生</th><th>时点</th><th>AI 总分</th><th>标记</th><th>操作</th></tr>
+      ${subs.map(x=>`<tr><td>${esc(x.studentName)}</td><td>${esc(x.stage)}</td><td>${fmt(x.aiTotal||0,1)}</td>
+      <td>${(x.flags||[]).map(f=>`<span class="tag bad">${esc(f.slice(0,40))}</span>`).join(' ')||'<span class="tag warn">分差偏大</span>'}</td>
+      <td><button class="btn ghost sm" onclick="selectSub('${x.id}');renderTeacher()">进入终审</button></td></tr>`).join('')}</table>`
+      :'<p class="smallnote">当前无待复核项。</p>'}</div>`;
+  if(!s){ $('#view-teacher').innerHTML=html;return; }
+  html+=`<div class="card"><h3>终审对象：${esc(s.studentName)}（v${s.version||1}）</h3>`;
+  if((s.flags||[]).length) html+=`<div class="hl-bad"><b>系统标记：</b>${s.flags.map(f=>esc(f)).join('；')}</div>`;
+  if(s.consistency && !s.consistency.ok){
+    html+=`<h3>需人工裁决的不一致项</h3>
+      <table><tr><th>检查项</th><th>代码真值</th><th>学生主张</th><th>判定</th></tr>
+      ${s.consistency.items.filter(i=>i.status==='不一致').map(i=>`<tr style="background:var(--bad-bg)">
+        <td>${esc(i.name)}</td><td>${esc(i.truth)}</td><td>${esc(i.claim||'—')}</td><td><span class="tag bad">不一致</span></td></tr>`).join('')}</table>`;
+  }
+  if(s.aiScores){
+    html+=`<h3>AI 评分与教师调整（直接改分数）</h3>
+      <table><tr><th>维度</th><th>AI 分</th><th>教师分</th><th>AI 理由与证据</th></tr>
+      ${s.aiScores.map((x,i)=>`<tr><td>${esc(x.dimension)}</td><td>${x.score}</td>
+        <td style="width:90px"><input type="number" min="0" max="100" id="ts_${i}" value="${(s.teacherScores&&s.teacherScores[i]!=null)?s.teacherScores[i]:x.score}"></td>
+        <td class="smallnote">${esc(x.reason)}<div class="evidence">${esc(x.evidence)}</div></td></tr>`).join('')}</table>`;
+  }
+  html+=`<h3>数据真实性判定（依据过程留痕，不依赖 AI 打分）</h3>
+    <div class="grid3">
+      <div class="smallnote">操作日志：<b>${esc(s.process?.opLog?'已提交':'缺失')}</b></div>
+      <div class="smallnote">关键截图：<b>${esc((s.process?.screenshots||[]).length)} 张</b></div>
+      <div class="smallnote">提示词记录：<b>${esc(s.process?.prompts?'已提交':'缺失')}</b></div>
+    </div>
+    <div style="margin:8px 0">
+      ${['真实可信','基本可信需说明','数据存疑需复核','疑似 AI 代写'].map(v=>`<label style="display:inline-flex;gap:4px;margin-right:14px">
+        <input type="radio" name="authenticity" value="${v}" style="width:auto" ${s.authenticity===v?'checked':''}>${v}</label>`).join('')}
+    </div>
+    <label>终审意见（含对不一致项与复核意见的裁决）</label>
+    <textarea id="teacherOpinion" style="min-height:90px">${esc(s.teacherOpinion||'')}</textarea>
+    <label>发布给学生的反馈</label>
+    <textarea id="teacherFeedback" style="min-height:70px">${esc(s.teacherFeedback||'请依据各维证据定位逐项修改，并在初稿复核意见中回应扣分理由。')}</textarea>
+    <p style="margin-top:12px"><button class="btn" onclick="publishFinal('${s.id}')">发布最终成绩与反馈</button>
+      <button class="btn ghost" onclick="saveTeacherDraft('${s.id}')">保存草稿</button></p>
+  </div>`;
+  if(s.finalTotal!=null){
+    html+=`<div class="card"><h3>已发布结果</h3>
+      <p>最终总分 <b style="font-size:22px;color:var(--brand)">${fmt(s.finalTotal,1)}</b>
+      ${s.aiTotal!=null?` · AI 总分 ${fmt(s.aiTotal,1)} · 偏差 ${fmt(s.finalTotal-s.aiTotal,1)}`:''}</p>
+      <div class="hl-ok">${esc(s.teacherOpinion||'')}</div></div>`;
+  }
+  $('#view-teacher').innerHTML=html;
+}
+function saveTeacherDraft(id){
+  const s=findSub(id); if(!s) return;
+  s.teacherScores=$$('[id^=ts_]').map(el=>Number(el.value));
+  const a=$('input[name=authenticity]:checked'); s.authenticity=a?a.value:'';
+  s.teacherOpinion=$('#teacherOpinion').value; s.teacherFeedback=$('#teacherFeedback').value;
+  save(); toast('草稿已保存');
+}
+function publishFinal(id){
+  const s=findSub(id); if(!s) return;
+  saveTeacherDraft(id);
+  const dims=course().dimensions;
+  const scores=(s.teacherScores&&s.teacherScores.length===dims.length)
+    ? s.teacherScores : s.aiScores.map(x=>x.score);
+  s.finalScores=scores;
+  s.finalTotal=Math.round(scores.reduce((sum,v,i)=>sum+v*(dims[i]?.weight||0),0)/100*10)/10;
+  s.stage='终稿'; s.status='已发布';
+  s.history.push({at:new Date().toLocaleString('zh-CN'),action:'教师终审发布',total:s.finalTotal});
+  save(); renderAll(); toast('最终成绩已发布：'+fmt(s.finalTotal,1)+' 分');
+}
+
+/* ---------- 学生反馈与迭代 ---------- */
+function renderFeedback(){
+  const s=mySubmission(), locked=isClosed();
+  let html=`<div class="card"><h2>我的反馈与迭代 · ${esc(currentStudent().name)}</h2>
+    <p class="smallnote">截止：${esc(deadlineState().text)} ${locked?'<span class="tag bad">已锁定</span>':'<span class="tag ok">截止前可修改</span>'}</p></div>`;
+  if(!s){ html+=`<div class="card"><p class="smallnote">你还没有提交作业，暂无反馈。请到「提交报告」上传。</p></div>`;
+    $('#view-feedback').innerHTML=html;return; }
+  html+=`<div class="card"><h3>${esc(s.studentName)} · AI 评分（${fmt(s.aiTotal||0,1)} 分）${s.finalTotal!=null?` · 教师终审 ${fmt(s.finalTotal,1)} 分`:''}</h3>
+    ${s.aiScores?`<table><tr><th>维度</th><th>AI 分</th><th>教师分</th><th>理由（锚点）</th><th>证据定位</th></tr>
+      ${s.aiScores.map((x,i)=>`<tr><td>${esc(x.dimension)}</td><td>${x.score}</td>
+      <td>${s.finalScores?.[i]??'—'}</td><td class="reason">${esc(x.reason)}</td>
+      <td><div class="evidence">${esc(x.evidence)}</div></td></tr>`).join('')}</table>`
+      :'<p class="smallnote">尚未评分，请先在「评估引擎」运行评估。</p>'}</div>
+    ${locked?'<div class="hl-bad">已过截止日期，不能提交新的复核意见或修改作业。</div>':''}
+    <div class="card"><h3>我的复核意见（质疑 AI 评分）</h3>
+      <div class="grid2">
+        <div><label>质疑的维度</label>
+          <select id="rv-dim">${(s.aiScores||[]).map((x,i)=>`<option value="${i}">${esc(x.dimension)}</option>`).join('')}</select>
+          <label>为什么评错了</label><textarea id="rv-reason" style="min-height:100px" placeholder="说明锚点适用错误或证据遗漏……">${esc(s.reviewOpinion?.reason||'')}</textarea></div>
+        <div><label>证据在报告中的位置</label><textarea id="rv-evidence" style="min-height:100px" placeholder="如：第二节式(6)推导、表1第3行">${esc(s.reviewOpinion?.evidence||'')}</textarea>
+          <button class="btn ghost sm" style="margin-top:8px" ${locked?'disabled':''} onclick="submitReview('${s.id}')">提交复核意见</button></div>
+      </div>
+      ${s.reviewOpinion?`<div class="hl-warn"><b>已提交复核意见：</b>${esc(s.reviewOpinion.reason)}<br>
+        <span class="smallnote">证据：${esc(s.reviewOpinion.evidence)}</span></div>`:''}
+      ${s.reviewVerdict?`<div class="hl-ok"><b>教师裁决：${esc(s.reviewVerdict.decision)}</b><br>${esc(s.reviewVerdict.reason)}</div>`:''}
+    </div>
+    <div class="card"><h3>修改后重新提交（保留版本历史）</h3>
+      <label>修改后的报告文本</label>
+      <textarea id="revise-report" style="min-height:130px">${esc(s.reportText)}</textarea>
+      <label>修改说明（回应 AI 与教师意见）</label>
+      <textarea id="revise-note" placeholder="逐条说明改了什么、为什么改">${esc(s.reviseNote||'')}</textarea>
+      <p style="margin-top:8px"><button class="btn" ${locked?'disabled':''} onclick="resubmit('${s.id}')">重新提交（生成 v${(s.version||1)+1}）</button></p>
+      <h3>版本历史</h3>
+      <table><tr><th>时间</th><th>动作</th><th>分数</th></tr>
+        ${(s.history||[]).map(h=>`<tr><td>${esc(h.at)}</td><td>${esc(h.action)}</td><td>${h.total??'—'}</td></tr>`).join('')}</table>
+    </div>`;
+  $('#view-feedback').innerHTML=html;
+}
+function submitReview(id){
+  const s=findSub(id); if(!s) return;
+  if(isClosed(s.courseId?DB.courses.find(c=>c.id===s.courseId):course())){ toast('已过截止日期，不能提交复核意见');return; }
+  if(!$('#rv-reason').value.trim()){ toast('请写明质疑理由');return; }
+  s.reviewOpinion={dim:$('#rv-dim').value,reason:$('#rv-reason').value.trim(),evidence:$('#rv-evidence').value.trim(),
+    at:new Date().toLocaleString('zh-CN')};
+  s.status='待教师裁决争议项';
+  s.history.push({at:new Date().toLocaleString('zh-CN'),action:'学生提交复核意见',total:null});
+  save();renderAll();toast('复核意见已提交，等待教师裁决');
+}
+function resubmit(id){
+  const s=findSub(id); if(!s) return;
+  if(isClosed(DB.courses.find(c=>c.id===s.courseId)||course())){ toast('已过截止日期，不能修改作业');return; }
+  s.history.push({at:new Date().toLocaleString('zh-CN'),action:`v${s.version} 归档：重新提交`,total:s.finalTotal??s.aiTotal});
+  s.reportText=$('#revise-report').value;
+  s.reviseNote=$('#revise-note').value;
+  s.version=(s.version||1)+1; s.stage='初稿'; s.status='待评估';
+  s.aiScores=null;s.aiTotal=null;s.finalScores=null;s.finalTotal=null;
+  s.consistency=null;s.truth=null;s.prompt=null;s.flags=[];
+  s.reviewVerdict=null;
+  save();renderAll();toast('已生成新版本 v'+s.version+'，请重新运行评估');
+}
+
+/* ---------- 全过程时间线 ---------- */
+const QUIZ_BANK={
+  control:[
+    {q:'二阶系统阻尼比 ζ 增大时，超调量通常如何变化？',a:['增大','减小','不变'],k:1},
+    {q:'5% 误差带的调节时间近似公式为？',a:['3/(ζωn)','4/(ζωn)','2/(ζωn)'],k:0},
+    {q:'传递函数存在右半平面极点，系统稳定性如何？',a:['稳定','不稳定','临界稳定'],k:1}
+  ],
+  circuit:[
+    {q:'RLC 串联谐振频率 f0 的表达式是？',a:['1/(2π√LC)','2π√LC','1/(LC)'],k:0},
+    {q:'复阻抗中容抗的虚部符号为？',a:['正','负','零'],k:1},
+    {q:'示波器触发方式用于稳定显示？',a:['边沿触发','自动扫描','随机触发'],k:0}
+  ],
+  signal:[
+    {q:'奈奎斯特采样定理要求 fs 满足？',a:['fs≥fmax','fs≥2fmax','fs≤2fmax'],k:1},
+    {q:'N 点 DFT 的频率分辨率为？',a:['fs/N','N/fs','fs×N'],k:0},
+    {q:'方波傅里叶级数含有哪些谐波？',a:['仅偶次','仅奇次','全部'],k:1}
+  ]
+};
+function quizQuestions(){
+  return QUIZ_BANK[DB.currentCourse]||QUIZ_BANK.control;
+}
+function renderTimeline(){
+  const qs=quizQuestions();
+  const subs=DB.submissions.filter(s=>s.courseId===DB.currentCourse&&(DB.role==='teacher'||s.studentId===DB.currentStudentId));
+  const latest=DB.role==='teacher'?subs[0]:mySubmission();
+  const stageState=[
+    {name:'预习',desc:'在线小测，系统自动判分',done:!!latest?.quiz?.score,doing:!latest},
+    {name:'操作',desc:'提交原始数据 + 过程记录，做一致性校验',done:!!latest?.consistency,doing:!!latest&&!latest.consistency},
+    {name:'初稿',desc:'AI 出评分与反馈，学生必须修改并回应',done:!!latest?.aiScores&&!!latest?.reviewOpinion,doing:!!latest?.aiScores&&!latest?.reviewOpinion},
+    {name:'终稿',desc:'教师终审争议项，发布最终分',done:!!latest?.finalTotal,doing:!!latest?.reviewOpinion&&!latest?.finalTotal}
+  ];
+  $('#view-timeline').innerHTML=`
+  <div class="card">    <h2>全过程动态评价 · 四时点看板</h2>
+    <div class="grid2">${stageState.map((s,i)=>`<div class="stage-card ${s.done?'done':s.doing?'doing':''}">
+      <div class="num">${i+1}</div><b>${s.name}</b>
+      <div class="smallnote">${s.desc}</div>
+      <div style="margin-top:8px">${s.done?'<span class="tag ok">已完成</span>':s.doing?'<span class="tag warn">进行中</span>':'<span class="tag gray">未开始</span>'}</div>
+    </div>`).join('')}</div>
+  </div>
+  <div class="card">    <h2>时点一 · 预习在线小测（自动判分）</h2>
+    ${qs.map((x,i)=>`<div style="margin-bottom:12px"><b>${i+1}. ${esc(x.q)}</b>
+      <div style="margin-top:5px">${x.a.map((a,j)=>`<label style="display:inline-flex;gap:5px;margin-right:16px">
+        <input type="radio" name="q${i}" value="${j}" style="width:auto">${esc(a)}</label>`).join('')}</div></div>`).join('')}
+    <button class="btn" onclick="gradeQuiz()">提交小测</button>
+    <div id="quizResult" style="margin-top:12px"></div>
+  </div>
+  <div class="card"><h2>各提交的四时点状态</h2>
+    ${subs.length?`<table><tr><th>学生</th><th>预习</th><th>操作</th><th>初稿</th><th>终稿</th><th>当前</th></tr>
+      ${subs.map(s=>`<tr><td>${esc(s.studentName)}</td>
+        <td>${s.quiz?.score?fmt(s.quiz.score,0)+'分':'—'}</td>
+        <td>${s.consistency?(s.consistency.ok?'<span class="tag ok">一致</span>':'<span class="tag bad">有不一致</span>'):'—'}</td>
+        <td>${s.aiScores?fmt(s.aiTotal,1):'—'}</td>
+        <td>${s.finalTotal!=null?fmt(s.finalTotal,1):'—'}</td>
+        <td>${statusTag(s.status)}</td></tr>`).join('')}</table>`:'<p class="smallnote">暂无提交。</p>'}
+  </div>`;
+}
+function gradeQuiz(){
+  const qs=quizQuestions(); let score=0;
+  qs.forEach((x,i)=>{ const el=$(`input[name=q${i}]:checked`); if(el && Number(el.value)===x.k) score++; });
+  const pct=Math.round(score/qs.length*100);
+  $('#quizResult').innerHTML=`<div class="${pct>=60?'hl-ok':'hl-warn'}">小测得分：<b>${pct} 分</b>（答对 ${score}/${qs.length}）
+    ${qs.map((x,i)=>{const el=$(`input[name=q${i}]:checked`);return `<div class="smallnote">第${i+1}题 ${el&&Number(el.value)===x.k?'正确':'错误，正确答案：'+x.a[x.k]}</div>`;}).join('')}</div>`;
+  const mine=mySubmission();
+  if(mine && mine.courseId===DB.currentCourse){
+    mine.quiz={score:pct,answers:{}};
+    save();renderAll();
+  }
+}
+
+/* ---------- PDCA 统计 ---------- */
+function renderPDCA(){
+  const subs=DB.submissions.filter(s=>s.aiScores&&s.courseId===DB.currentCourse);
+  const dims=course().dimensions;
+  let html=`<div class="card">    <h2>PDCA 统计 · ${esc(course().name)}</h2>
+    <p><button class="btn ghost sm" onclick="exportCSV()">导出评分表 CSV</button>
+       <button class="btn ghost sm" onclick="exportFeedbackCSV()">导出反馈单 CSV</button>
+       <button class="btn ghost sm" onclick="window.print()">打印视图</button>
+       <button class="btn ghost sm" onclick="snapshotPDCA()">记录本轮为一轮 PDCA</button></p>
+    <p class="smallnote">已纳入统计的提交：${subs.length} 份</p></div>`;
+  if(!subs.length){ html+=`<div class="card"><p class="smallnote">暂无评分数据。请先载入演示样本并运行评估。</p></div>`;
+    $('#view-pdca').innerHTML=html;return; }
+  const stats=dims.map((d,i)=>{
+    const arr=subs.map(s=>s.aiScores[i]?.score||0);
+    const mean=arr.reduce((a,b)=>a+b,0)/arr.length;
+    const variance=arr.reduce((a,b)=>a+(b-mean)**2,0)/arr.length;
+    const sd=Math.sqrt(variance);
+    const diffs=subs.filter(s=>s.finalScores?.[i]!=null).map(s=>s.finalScores[i]-s.aiScores[i].score);
+    const avgDiff=diffs.length?diffs.reduce((a,b)=>a+b,0)/diffs.length:null;
+    const lowDisc=sd<12;
+    const bigGap=avgDiff!=null&&Math.abs(avgDiff)>=5;
+    return {name:d.name,mean,sd,lowDisc,avgDiff,bigGap,arr};
+  });
+  html+=`<div class="card"><h2>① 维度区分度分析（AI 分数分布 / 标准差）</h2>
+    <table><tr><th>维度</th><th>各样本分数</th><th>均值</th><th>标准差</th><th>区分度</th></tr>
+    ${stats.map(st=>`<tr><td>${esc(st.name)}</td><td>${st.arr.map(v=>`<span class="tag gray">${v}</span>`).join(' ')}</td>
+      <td>${fmt(st.mean,1)}</td><td>${fmt(st.sd,1)}</td>
+      <td>${st.lowDisc?'<span class="tag warn">偏低，锚点需细化</span>':'<span class="tag ok">正常</span>'}</td></tr>`).join('')}</table>
+    <h3>分数分布示意</h3>
+    ${stats.map(st=>`<div style="margin:8px 0"><div class="smallnote">${esc(st.name)}</div>
+      <div class="bar"><i style="width:${Math.min(100,st.mean)}%"></i></div></div>`).join('')}
+  </div>
+  <div class="card"><h2>② AI 与教师评分偏差分析</h2>
+    <table><tr><th>维度</th><th>AI 均分</th><th>教师均分差值</th><th>偏差</th></tr>
+    ${stats.map(st=>`<tr><td>${esc(st.name)}</td><td>${fmt(st.mean,1)}</td>
+      <td>${st.avgDiff==null?'—':(st.avgDiff>0?'+':'')+fmt(st.avgDiff,1)}</td>
+      <td>${st.avgDiff==null?'<span class="tag gray">无终审数据</span>':st.bigGap?'<span class="tag bad">偏差大</span>':'<span class="tag ok">可接受</span>'}</td></tr>`).join('')}</table>
+  </div>
+  <div class="card"><h2>③ 锚点与权重改进建议（下一轮 PDCA 输入）</h2>
+    ${stats.filter(st=>st.lowDisc||st.bigGap).map(st=>`<div class="hl-warn"><b>${esc(st.name)}</b>：
+      ${st.lowDisc?'区分度低（标准差 '+fmt(st.sd,1)+'），说明各档锚点描述过粗，建议把"优/良/中/差"写成更具体的可观察表现。':''}
+      ${st.bigGap?'AI 与教师平均偏差 '+fmt(st.avgDiff,1)+' 分，建议复核该维锚点措辞并微调权重（教师经验 + 小样本校准）。':''}</div>`).join('')||'<div class="hl-ok">暂未发现明显问题，可按当前锚点进入下一轮。</div>'}
+  </div>
+  ${DB.pdcaRounds.length?`<div class="card"><h2>历史轮次记录</h2>
+    <table><tr><th>轮次</th><th>时间</th><th>样本数</th><th>说明</th></tr>
+    ${DB.pdcaRounds.map((r,i)=>`<tr><td>第${i+1}轮</td><td>${esc(r.at)}</td><td>${r.count}</td><td>${esc(r.note)}</td></tr>`).join('')}</table></div>`:''}`;
+  $('#view-pdca').innerHTML=html;
+}
+function snapshotPDCA(){
+  const n=DB.submissions.filter(s=>s.aiScores&&s.courseId===DB.currentCourse).length;
+  DB.pdcaRounds.push({at:new Date().toLocaleString('zh-CN'),count:n,
+    note:course().name+' · 已按改进建议调整锚点与权重'});
+  save();renderAll();toast('已记录本轮 PDCA');
+}
+function csvCell(v){ return '"'+String(v??'').replace(/"/g,'""')+'"'; }
+function downloadCSV(name,lines){
+  const blob=new Blob(['\ufeff'+lines.map(l=>l.map(csvCell).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000); toast('已导出 '+name);
+}
+function exportCSV(){
+  const subs=DB.submissions.filter(s=>s.aiScores&&s.courseId===DB.currentCourse);
+  const dims=course().dimensions;
+  const rows=[['学号','姓名','版本','时间',...dims.map(d=>d.name),'AI总分','教师总分','数据真实性','状态']];
+  subs.forEach(s=>rows.push([s.studentNo,s.studentName,s.version,s.createdAt,
+    ...dims.map((d,i)=>s.aiScores[i]?.score??''),s.aiTotal??'',s.finalTotal??'',s.authenticity||'',s.status]));
+  downloadCSV('评分表_'+course().name+'.csv',rows);
+}
+function exportFeedbackCSV(){
+  const subs=DB.submissions.filter(s=>s.aiScores&&s.courseId===DB.currentCourse);
+  const rows=[['学生','维度','分数','扣分理由','证据位置','教师终审意见','复核意见','教师裁决']];
+  subs.forEach(s=>s.aiScores.forEach((x,i)=>rows.push([s.studentName,x.dimension,x.score,x.reason,x.evidence,
+    s.teacherOpinion||'',s.reviewOpinion?.reason||'',s.reviewVerdict?.decision||''])));
+  downloadCSV('反馈单_'+course().name+'.csv',rows);
+}
+
+/* ---------- 8. 模型接口配置 ---------- */
+function openApi(){
+  let box=$('#apiModal');
+  if(!box){
+    box=document.createElement('div'); box.id='apiModal';
+    box.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:90';
+    box.innerHTML=`<div class="card" style="width:min(560px,92vw);margin:0">
+      <h2>模型接口配置</h2>
+      <p class="desc">默认用内置模拟数据；填入后调用 OpenAI 兼容接口，密钥只存本机。</p>
+      <label><input type="checkbox" id="api-mock" style="width:auto" onchange="toggleApiFields()"> 使用内置模拟数据（推荐演示）</label>
+      <div id="api-fields">
+        <label>接口地址（完整 URL，含 /v1/chat/completions）</label><input type="text" id="api-url" placeholder="https://api.example.com/v1/chat/completions">
+        <label>API Key</label><input type="password" id="api-key" placeholder="sk-...">
+        <label>模型名</label><input type="text" id="api-model" placeholder="gpt-4o-mini">
+      </div>
+      <p style="margin-top:14px"><button class="btn" onclick="saveApi()">保存</button>
+        <button class="btn ghost" onclick="$('#apiModal').remove()">关闭</button></p>
+    </div>`;
+    document.body.appendChild(box);
+  }
+  $('#api-mock').checked=DB.api.useMock;
+  $('#api-url').value=DB.api.url||''; $('#api-key').value=DB.api.key||''; $('#api-model').value=DB.api.model||'';
+  toggleApiFields();
+}
+function toggleApiFields(){ $('#api-fields').style.opacity=$('#api-mock').checked?'.45':'1'; }
+function saveApi(){
+  DB.api={useMock:$('#api-mock').checked,url:$('#api-url').value.trim(),key:$('#api-key').value.trim(),model:$('#api-model').value.trim()};
+  save(); $('#apiModal').remove(); renderEngine(); toast('接口配置已保存到本机');
+}
+
+/* ---------- 8.5 角色工作台首页 ---------- */
+function renderHome(){
+  const subs=bySubmitOrder(DB.submissions);
+  if(DB.role==='teacher'){
+    const reviewed=subs.filter(s=>s.finalTotal!=null).length;
+    const pending=subs.filter(s=>s.flags?.length||s.status==='待教师终审').length;
+    const highRisk=subs.filter(s=>s.diagnosis?.level==='重点复核').length;
+    $('#view-home').innerHTML=`
+    <div class="card" style="border:2px solid var(--brand);background:var(--brand-soft)">
+      <h2 style="font-size:19px">教师工作台 · ${esc(course().name)}</h2>
+      <p>发布作业 → 审核一致性异常 → 裁决复核意见 → 发布最终成绩。</p>
+      <div class="grid3" style="margin:12px 0">
+        <div class="metric"><span>作业状态</span><b>${assignmentPublished()?'<span class="tag ok">已发布</span>':'<span class="tag warn">未发布</span>'}</b></div>
+        <div class="metric"><span>待复核</span><b>${pending}</b></div>
+        <div class="metric"><span>已终审</span><b>${reviewed}</b></div>
+      </div>
+      <p><button class="btn" onclick="switchView('publish')">${assignmentPublished()?'管理作业':'发布作业'}</button>
+         <button class="btn ghost" onclick="switchView('teacher')">进入待复核</button>
+         <button class="btn ghost" onclick="switchView('pdca')">查看 PDCA 统计</button></p>
+    </div>
+    <div class="card">
+      <h2>待处理报告（按提交顺序）</h2>
+      ${subs.length?`<table><tr><th>序号</th><th>学生</th><th>报告</th><th>版本</th><th>系统诊断</th><th>AI 分</th><th>状态</th><th>操作</th></tr>
+        ${subs.map(s=>`<tr><td>${s.submitSeq||'?'}</td><td>${esc(s.studentName)}${s.studentNo?'<br><span class="smallnote">'+esc(s.studentNo)+'</span>':''}</td><td>${esc(s.sampleName||s.studentName)}</td><td>v${s.version||1}</td>
+          <td>${s.diagnosis?`<span class="tag ${s.diagnosis.level==='正常'?'ok':s.diagnosis.level==='需关注'?'warn':'bad'}">${s.diagnosis.level}</span>`:'—'}</td>
+          <td>${fmt(s.aiTotal||0,1)}</td><td>${statusTag(s.status||'待评估')}</td>
+          <td><button class="btn ghost sm" onclick="selectSub('${s.id}');switchView('teacher')">终审</button></td></tr>`).join('')}</table>`
+        :'<p class="smallnote">暂无报告。可到「演示与迁移」一键生成演示数据。</p>'}
+    </div>`;
+  } else {
+    const mine=mySubmission(), ds=deadlineState(), a=course().assignment||defaultAssignment(), pub=a.published;
+    $('#view-home').innerHTML=`
+    <div class="card" style="border:2px solid var(--brand);background:var(--brand-soft)">
+      <h2 style="font-size:19px">学生工作台 · ${esc(currentStudent().name)} · ${esc(course().name)}</h2>
+      <div class="grid3" style="margin:12px 0">
+        <div class="metric"><span>收到的作业</span><b>${pub?'<span class="tag ok">已收到</span>':'<span class="tag warn">未发布</span>'}</b></div>
+        <div class="metric"><span>当前版本</span><b>${mine?'v'+(mine.version||1):'—'}</b></div>
+        <div class="metric"><span>AI 评分</span><b>${mine?.aiTotal!=null?fmt(mine.aiTotal,1):'—'}</b></div>
+      </div>
+      <p class="smallnote">截止：${esc(ds.text)} <span class="tag ${ds.level}">${ds.closed?'已锁定':'截止前可修改'}</span></p>
+      <p style="margin-top:10px"><button class="btn" onclick="switchView('assignment')">查看收到的作业</button>
+         <button class="btn ghost" onclick="switchView('feedback')">查看我的反馈</button>
+         <button class="btn ghost" onclick="switchView('timeline')">我的进度</button></p>
+    </div>
+    <div class="card">
+      <h2>我的作业</h2>
+      ${mine?`<table><tr><th>提交时间</th><th>时点</th><th>状态</th><th>版本</th><th>操作</th></tr>
+        <tr><td>${esc(mine.createdAt)}</td><td>${esc(mine.stage)}</td><td>${statusTag(mine.status||'待评估')}</td>
+          <td>v${mine.version||1}</td>
+          <td><button class="btn ghost sm" onclick="selectSub('${mine.id}');switchView('feedback')">查看反馈</button></td></tr></table>`
+        :`<p class="smallnote">${pub?'你还没有提交作业，请到「收到的作业」提交。':'教师尚未发布作业，请等待。'}</p>`}
+    </div>`;
+  }
+}
+
+/* ---------- 9. 总渲染与初始化 ---------- */
+function renderAll(){
+  renderNav(); renderCourseSelect();
+  renderHome(); renderPublish(); renderAssignment();
+  renderDemo(); renderResult(); renderConfig(); renderSubmit(); renderEngine();
+  renderTeacher(); renderFeedback(); renderTimeline(); renderPDCA();
+  selectedSubId=selectedSubId||bySubmitOrder(DB.submissions)[0]?.id||null;
+}
+renderAll();
+toast('系统已就绪 · 当前为内置模拟数据模式');
+
+</script>
+</body>
+</html>
